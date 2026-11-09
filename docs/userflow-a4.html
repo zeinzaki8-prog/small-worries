@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>User flow · A4</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #1c1b22; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5px; }
+  /* Sized in millimetres so it always matches the printable page */
+  .page { width: 297mm; height: 210mm; padding: 9mm 10mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; overflow: hidden; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media screen { body { background: #8a8796; padding: 20px; } .page { background: #fff; margin: 0 auto 24px; } }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #e2e0ea; padding-bottom: 7px; margin-bottom: 10px; }
+  h1 { font-family: Georgia, serif; font-weight: 400; font-size: 23px; margin: 0; }
+  h1 small { font-family: "Segoe UI", sans-serif; font-size: 10.5px; color: #6b6880; letter-spacing: .12em; text-transform: uppercase; margin-left: 10px; }
+  .legend { display: flex; gap: 12px; font-size: 10px; color: #6b6880; align-items: center; }
+  .legend i { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; background: #ffb36b; color: #2b1606; font-style: normal; font-weight: 700; font-size: 9px; align-items: center; justify-content: center; margin-right: 4px; vertical-align: -3px; }
+  .legend .b { display: inline-block; font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; margin-right: 3px; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px 12px; flex: 1; min-height: 0; }
+  .cell { position: relative; background: #f7f6fa; border: 1px solid #e2e0ea; border-radius: 8px; padding: 8px 9px 7px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .cell.plan { background: #ffffff; border-style: dashed; border-color: #c9c6d6; }
+  .head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+  .num { font-size: 10px; color: #8e8ba6; letter-spacing: .08em; }
+  .title { font-family: Georgia, serif; font-size: 14.5px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge, .b.built { background: #e1f5ee; color: #0f6e56; }
+  .badge.plan, .b.plan { background: #eeedf3; color: #5f5e6e; }
+  .badge.temp, .b.temp { background: #faece7; color: #993c1d; }
+  .badge { font-size: 8px; letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; }
+
+  .shot { position: relative; width: 100%; aspect-ratio: 16 / 10; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 5px; }
+  .pin { position: absolute; transform: translate(-50%, -50%); width: 16px; height: 16px; border-radius: 50%; background: #ffb36b; color: #2b1606; font-weight: 700; font-size: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px rgba(11, 11, 20, .7); }
+  .ring { position: absolute; border: 1.5px solid #ffb36b; border-radius: 6px; }
+  .drag { position: absolute; height: 0; border-top: 2px dashed #ffb36b; }
+  .drag::after { content: ""; position: absolute; right: -3px; top: -6px; border-left: 9px solid #ffb36b; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .drag.left::after { right: auto; left: -3px; border-left: none; border-right: 9px solid #ffb36b; }
+
+  .placeholder { width: 100%; aspect-ratio: 16 / 10; border-radius: 5px; border: 1px dashed #c9c6d6; background: #faf9fc; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; color: #6b6880; font-size: 10px; line-height: 1.4; }
+  .placeholder b { font-family: Georgia, serif; font-weight: 400; font-size: 13.5px; color: #1c1b22; margin-bottom: 4px; }
+
+  .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .thumbs img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 3px; display: block; }
+  .chips { display: flex; gap: 4px; margin-top: 5px; }
+  .chips span { flex: 1; border: 1px dashed #c9c6d6; border-radius: 4px; padding: 2px 3px; font-size: 8.5px; color: #6b6880; text-align: center; white-space: nowrap; }
+
+  ol.key { list-style: none; margin: 6px 0 0; padding: 0; counter-reset: k; flex: 1; min-height: 0; }
+  ol.key li { counter-increment: k; display: flex; gap: 5px; align-items: flex-start; line-height: 1.28; margin-bottom: 2px; }
+  ol.key li::before { content: counter(k); flex: none; width: 13px; height: 13px; border-radius: 50%; background: #ffb36b; color: #2b1606; font-weight: 700; font-size: 8px; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  ol.key li.note { color: #5f5e6e; font-style: italic; }
+  ol.key li.note::before { content: "!"; background: #eeedf3; color: #993c1d; font-style: normal; }
+  .next { margin-top: 3px; font-size: 9.5px; color: #993c1d; border-top: 1px solid #e2e0ea; padding-top: 4px; }
+  .next::before { content: "→ "; }
+  .next.end::before { content: "■ "; }
+
+  .notes h3 { font-family: Georgia, serif; font-weight: 400; font-size: 14.5px; margin: 0 0 6px; }
+  .notes p { margin: 0 0 6px; line-height: 1.4; color: #4a4858; }
+  .notes ul { margin: 0; padding-left: 14px; color: #4a4858; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<!-- ================================ PAGE 1 ================================ -->
+<section class="page">
+  <header>
+    <h1>Small Worries · user flow <small>1 / 2 · read left to right</small></h1>
+    <div class="legend">
+      <span><i>1</i>annotation</span>
+      <span><span class="b built">built</span><span class="b temp">placeholder</span><span class="b plan">planned</span></span>
+      <span style="color:#993c1d">→ interaction to next step</span>
+    </div>
+  </header>
+  <div class="grid">
+
+    <div class="cell">
+      <div class="head"><span class="num">01</span><span class="title">Loading</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/01-loading.jpg">
+        <div class="pin" style="left:50%;top:40%">1</div><div class="pin" style="left:69%;top:56%">2</div>
+      </div>
+      <ol class="key"><li>Title (final name pending)</li><li>Progress: rooftop first, space loads in background</li></ol>
+      <div class="next">loaded</div>
+    </div>
+
+    <div class="cell plan">
+      <div class="head"><span class="num">02</span><span class="title">Enter screen</span><span class="badge plan">step 7</span></div>
+      <div class="placeholder"><b>“Enter” · headphones</b>One click starts the sound; browsers need a click before audio.</div>
+      <ol class="key"><li class="note">Not built yet</li></ol>
+      <div class="next">click enter</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">03</span><span class="title">The rooftop</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/02-rooftop.jpg">
+        <div class="pin" style="left:76.5%;top:8%">1</div><div class="pin" style="left:92.5%;top:17%">2</div>
+        <div class="pin" style="left:38.5%;top:47%">3</div><div class="pin" style="left:21.7%;top:57%">4</div>
+        <div class="pin" style="left:30%;top:18%">5</div><div class="pin" style="left:12%;top:44%">6</div>
+        <div class="drag" style="left:58%;top:80%;width:24%"></div><div class="pin" style="left:70%;top:71%">7</div>
+      </div>
+      <ol class="key"><li>Counter 0 / 7</li><li>Skip</li><li>Youssef, facing the Nile</li><li>Marker: undiscovered worry</li><li>String lights</li><li>The Nile and the far bank</li><li>Drag to turn your head</li></ol>
+      <div class="next">drag to look around</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">04</span><span class="title">Look around</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/03-look-around.jpg">
+        <div class="pin" style="left:19%;top:40%">1</div><div class="pin" style="left:55%;top:52%">2</div>
+        <div class="pin" style="left:76%;top:50%">3</div><div class="pin" style="left:30%;top:30%">4</div>
+      </div>
+      <ol class="key"><li>The shirt, washing line</li><li>The tea, on the tank ledge</li><li>Stairwell door: the ending</li><li>Neighbouring Shubra blocks</li></ol>
+      <div class="next">keep turning</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">05</span><span class="title">Turn around</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/04-pigeon-side.jpg">
+        <div class="pin" style="left:53%;top:12%">1</div><div class="pin" style="left:38%;top:75%">2</div>
+      </div>
+      <ol class="key"><li>Pigeon tower marker</li><li>Lattice shadows from the moon</li><li class="note">Fixed: was unreachable by mouse</li></ol>
+      <div class="next">point at a worry</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">06</span><span class="title">Hover</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/05-hover.jpg">
+        <div class="ring" style="left:16%;top:62%;width:11%;height:27%"></div><div class="pin" style="left:31%;top:66%">1</div>
+      </div>
+      <ol class="key"><li>Warm tint + pointer cursor: clickable</li></ol>
+      <div class="next">click</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">07</span><span class="title">Worry close-ups ×7</span><span class="badge">built</span></div>
+      <div class="thumbs">
+        <img src="flow-img/06a-envelope.jpg"><img src="flow-img/06b-phone.jpg"><img src="flow-img/06c-sketchbook.jpg"><img src="flow-img/06d-shirt.jpg">
+        <img src="flow-img/06e-tea.jpg"><img src="flow-img/06f-pigeons.jpg"><img src="flow-img/06g-view.jpg">
+      </div>
+      <ol class="key"><li>Camera glides to the object</li><li>Panel: caption, title, his words</li><li>Counter goes up</li><li>Back / Esc / click the scene</li><li class="note">Fixed: object kept above the panel</li></ol>
+      <div class="next">or · keyboard</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">08</span><span class="title">Keyboard</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/07-keyboard.jpg">
+        <div class="pin" style="left:28%;top:8%">1</div>
+      </div>
+      <ol class="key"><li>Tab reveals all seven; Enter opens</li><li class="note">Fixed: visible focus ring</li></ol>
+      <div class="next">5 of 7 found · or skip</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================================ PAGE 2 ================================ -->
+<section class="page">
+  <header>
+    <h1>Small Worries · user flow <small>2 / 2 · read left to right</small></h1>
+    <div class="legend">
+      <span><i>1</i>annotation</span>
+      <span><span class="b built">built</span><span class="b temp">placeholder</span><span class="b plan">planned</span></span>
+      <span style="color:#993c1d">→ interaction to next step</span>
+    </div>
+  </header>
+  <div class="grid">
+
+    <div class="cell">
+      <div class="head"><span class="num">09</span><span class="title">He looks up</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/08-unlocked.jpg">
+        <div class="pin" style="left:62%;top:28%">1</div><div class="pin" style="left:62%;top:38%">2</div>
+        <div class="pin" style="left:38.5%;top:47%">3</div><div class="pin" style="left:86%;top:17%">4</div>
+      </div>
+      <ol class="key"><li>“Look up.”</li><li>Scroll cue: scrolling opens</li><li>Youssef tilts his head up</li><li>Skip disappears</li><li class="note">Fixed: hint never covers a panel</li></ol>
+      <div class="next">scroll ↓</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">10</span><span class="title">The ascent</span><span class="badge temp">placeholder</span></div>
+      <div class="shot"><img src="flow-img/09-transition.jpg">
+        <div class="pin" style="left:66%;top:64%">1</div>
+      </div>
+      <div class="chips"><span>Pull-out</span><span>City of lights</span><span>Cloud deck</span></div>
+      <ol class="key"><li>Today: a fade through black</li><li class="note">Steps 4–6: roof → city → clouds → orbit</li></ol>
+      <div class="next">arrive</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">11</span><span class="title">Orbit</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/10-orbit.jpg">
+        <div class="pin" style="left:68%;top:24%">1</div><div class="pin" style="left:74%;top:11%">2</div>
+        <div class="pin" style="left:63%;top:48%">3</div><div class="pin" style="left:56%;top:80%">4</div><div class="pin" style="left:13%;top:72%">5</div>
+      </div>
+      <ol class="key"><li>Closing line (placeholder copy)</li><li>The Moon</li><li>Aurora</li><li>City lights: real NASA data</li><li>Atmosphere, sunlit edge</li></ol>
+      <div class="next">drag the Earth</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">12</span><span class="title">Hold the Earth</span><span class="badge">built</span></div>
+      <div class="shot"><img src="flow-img/11-turn.jpg">
+        <div class="drag left" style="left:22%;top:60%;width:26%"></div>
+        <div class="pin" style="left:35%;top:52%">1</div><div class="pin" style="left:62%;top:46%">2</div>
+      </div>
+      <ol class="key"><li>Drag to spin and tilt, with momentum</li><li>Aurora oval over the pole</li></ol>
+      <div class="next">optional</div>
+    </div>
+
+    <div class="cell plan">
+      <div class="head"><span class="num">13</span><span class="title">Type a worry</span><span class="badge plan">later</span></div>
+      <div class="placeholder"><b>Type a worry, watch it shrink</b>It becomes a point of light among the cities.</div>
+      <ol class="key"><li class="note">Not built yet (demo later)</li></ol>
+      <div class="next">scroll ↑</div>
+    </div>
+
+    <div class="cell">
+      <div class="head"><span class="num">14</span><span class="title">Back down</span><span class="badge temp">placeholder</span></div>
+      <div class="shot"><img src="flow-img/12-back.jpg">
+        <div class="pin" style="left:66%;top:64%">1</div>
+      </div>
+      <ol class="key"><li>Today: a fade back to the roof</li><li class="note">Planned: the ascent in reverse</li></ol>
+      <div class="next">land</div>
+    </div>
+
+    <div class="cell plan">
+      <div class="head"><span class="num">15</span><span class="title">Ending</span><span class="badge plan">step 7</span></div>
+      <div class="placeholder"><b>He goes inside</b>Pockets the envelope, takes the shirt; the door closes, light under the door, title.</div>
+      <ol class="key"><li class="note">Not built yet</li></ol>
+      <div class="next end">end</div>
+    </div>
+
+    <div class="cell notes">
+      <h3>Reading this board</h3>
+      <p>Each card is one scene or interaction. Pins mark what the visitor sees; the line at the bottom is what takes them to the next card.</p>
+      <ul>
+        <li>Screenshots: current build, 21 Oct 2026</li>
+        <li>“Fixed” notes: bugs found while capturing these shots</li>
+        <li>Dashed cards: planned, not built yet</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#02030a" />
+    <title>Small Worries</title>
+    <meta name="description" content="An interactive journey from a Cairo rooftop to orbit." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%231f4fd6'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%239fd4ff' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&family=Reem+Kufi:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Relative paths everywhere, so the site works from any folder (e.g. GitHub Pages) -->
+    <link rel="stylesheet" href="src/styles.css" />
+    <!-- three.js straight from the CDN, pinned. No build step needed. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="A rooftop in Cairo at night, looking over the Nile. A young man stands at the edge." role="img"></canvas>
+
+    <div id="loader" role="status" aria-live="polite">
+      <p class="loader-label">Small Worries</p>
+      <div class="loader-bar" aria-hidden="true"><span></span></div>
+    </div>
+
+    <!-- Rooftop UI: tools on the left, progress on the right -->
+    <div id="hud-tools" class="hud-side">
+      <button id="help" class="ghost-button icon-button" aria-label="How it works">?</button>
+      <button id="watch" class="ghost-button icon-button" aria-label="Just watch the roof (hides everything; tap or press any key to come back)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg></button>
+      <button id="sound" class="ghost-button icon-button" aria-label="City sounds" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3L10.5 4v12L6 12.5H3z" fill="currentColor"/><path class="waves" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="mute" d="M13 7.5l5 5M18 7.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="hud">
+      <p class="hud-count" aria-live="polite"><span id="found-count">0</span> / <span id="found-total">7</span></p>
+      <button id="rise" class="ghost-button" hidden>Look up ↑</button>
+      <button id="list-toggle" class="ghost-button" aria-expanded="false" aria-controls="worry-list">List</button>
+      <button id="skip" class="ghost-button">Skip</button>
+    </div>
+
+    <!-- Radio el-Sateh: public-domain songs by Cairo's first recording stars, c. 1910 (Great 78 Project) -->
+    <div id="radio" role="group" aria-label="Rooftop radio">
+      <button id="radio-toggle" class="radio-btn" aria-label="Play the radio" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5h2.5v9H4.5zM9 3.5h2.5v9H9z" fill="currentColor"/></svg>
+      </button>
+      <div class="radio-meta">
+        <span class="radio-station">Radio el-Sateh</span>
+        <span class="radio-title">Old Cairo songs · press play</span>
+      </div>
+      <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <button id="radio-next" class="radio-btn" aria-label="Next song">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5v9l6-4.5zM10.5 3.5h2v9h-2z" fill="currentColor"/></svg>
+      </button>
+      <a class="radio-credit" target="_blank" rel="noopener">c. 1910 · public domain · Internet Archive</a>
+    </div>
+
+    <!-- Dims the edges of the scene while a story is open, so the object holds the eye -->
+    <div id="vignette" aria-hidden="true"></div>
+    <!-- The thread from the object to its story card (positions set in hotspots.js) -->
+    <svg id="leader" aria-hidden="true"><line /><circle r="9" /></svg>
+
+    <section id="panel" hidden role="dialog" aria-labelledby="panel-title" aria-describedby="panel-quote">
+      <div class="card">
+        <p class="card-kicker"><span class="card-ar" lang="ar" dir="rtl"></span><span class="card-progress"></span></p>
+        <h2 class="panel-title" id="panel-title"></h2>
+        <p class="panel-caption"></p>
+        <blockquote class="panel-quote" id="panel-quote"></blockquote>
+        <p class="card-sign">Youssef</p>
+        <div class="card-actions">
+          <button class="panel-close ghost-button">Back to the roof</button>
+          <button class="panel-hide ghost-button" aria-label="Hide the card and look around">Just look</button>
+        </div>
+      </div>
+    </section>
+    <button id="show-card" class="ghost-button" hidden>Show the card</button>
+
+    <!-- First-visit guide (tour.js) -->
+    <div id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
+      <div class="tour-ring" aria-hidden="true"></div>
+      <div class="tour-card">
+        <p class="tour-kicker"></p>
+        <h2 class="tour-title" id="tour-title"></h2>
+        <p class="tour-body" id="tour-body" aria-live="polite"></p>
+        <div class="tour-gesture" aria-hidden="true" hidden><span></span></div>
+        <div class="tour-actions">
+          <span class="tour-dots" aria-hidden="true"></span>
+          <button class="tour-skip">Skip intro</button>
+          <button class="tour-back ghost-button">Back</button>
+          <button class="tour-next ghost-button">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hint" aria-live="polite">
+      <p class="hint-line"></p>
+      <div class="hint-actions">
+        <button id="hint-rise" class="ghost-button">Look up</button>
+        <button id="hint-stay" class="ghost-button">Stay a while</button>
+      </div>
+      <p class="hint-scroll"><span class="for-pointer">or scroll</span><span class="for-touch">or swipe up</span><span class="hint-cue" aria-hidden="true"></span></p>
+    </div>
+
+    <!-- Keyboard / screen-reader access to the same worries the scene shows -->
+    <nav id="worry-list" class="sr-only-focusable" aria-label="Things on the roof">
+      <p class="list-title">Things on the roof</p>
+      <ul id="hotspot-list"></ul>
+    </nav>
+
+    <!-- A line beside something you touched (the cat, the tea...) -->
+    <p id="whisper" aria-live="polite"></p>
+    <!-- Watch mode: everything hides; this note says how to come back, then fades -->
+    <p id="watch-note" aria-live="polite">Just watching. <span class="for-pointer">Click</span><span class="for-touch">Tap</span> anywhere to come back.</p>
+
+    <div id="fade" aria-hidden="true"></div>
+
+    <!-- Placeholder closing line; the final copy comes later -->
+    <div class="overlay">
+      <p class="closing-line">
+        From up here, it fits in the palm of your hand.
+        <small>scroll to return</small>
+      </p>
+    </div>
+
+    <noscript>This experience needs JavaScript.</noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

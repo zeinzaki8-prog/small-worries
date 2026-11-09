@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Small Worries: Process Documentation</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root {
+    --ink: #1c1b22; --muted: #5c5a66; --line: #d9d6e0; --accent: #3c3489; --warm: #993c1d; --soft: #f4f2f8;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.55; margin: 0; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: var(--ink); }
+  h2 { font-size: 20pt; margin: 0 0 4pt; border-bottom: 1px solid var(--line); padding-bottom: 6pt; }
+  h3 { font-size: 13pt; margin: 14pt 0 4pt; color: var(--accent); }
+  p { margin: 0 0 7pt; }
+  ul { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  .meta { color: var(--muted); font-size: 9.5pt; margin-bottom: 10pt; }
+  .ask { border-left: 3px solid var(--accent); background: var(--soft); padding: 7pt 10pt; margin: 8pt 0 10pt; font-family: Georgia, serif; font-style: italic; }
+  .ask b { font-family: "Segoe UI", sans-serif; font-style: normal; font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 2pt; }
+  section { page-break-before: always; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 4px; display: block; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 4pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; }
+  .grid figure, .grid3 figure { margin: 0 0 6pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; background: var(--soft); }
+  .tag { display: inline-block; font-size: 8pt; padding: 1px 7px; border-radius: 99px; background: #eeedfe; color: var(--accent); margin-right: 4px; }
+  .tag.warm { background: #faece7; color: var(--warm); }
+  .fix { border: 1px solid var(--line); border-radius: 6px; padding: 8pt 10pt; margin: 8pt 0; break-inside: avoid; }
+  .fix strong { color: var(--warm); }
+
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .kicker { letter-spacing: .3em; text-transform: uppercase; font-size: 9pt; color: var(--muted); }
+  .cover h1 { font-size: 44pt; margin: 6pt 0 4pt; line-height: 1.05; }
+  .cover .sub { font-family: Georgia, serif; font-style: italic; font-size: 15pt; color: var(--muted); margin-bottom: 26pt; }
+  .cover img { width: 100%; border-radius: 6px; margin-bottom: 18pt; }
+  .toc ol { padding-left: 18pt; }
+  .toc li { margin-bottom: 4pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <div class="kicker">Uni module project · Process documentation</div>
+  <h1>Small Worries</h1>
+  <div class="sub">An immersive website: from a Cairo rooftop to orbit, and back.<br/>Every iteration, October 2026.</div>
+  <img src="img/07-final-space.jpg" alt="The Earth from orbit at night" />
+  <p class="meta">Working title "Small Worries". Proposed final names: <b>Overlook</b> (recommended), Groundless, Weightless, Lighten.<br/>
+  Built with three.js r169 (plain JavaScript, no build step). Development sessions: 14, 20 and 21 October 2026.</p>
+</div>
+
+<!-- ============================== CONTENTS ============================== -->
+<section style="page-break-before:auto">
+  <h2>Contents</h2>
+  <div class="toc">
+    <ol>
+      <li>The brief and the references</li>
+      <li>Iteration 1: Earth in Spline</li>
+      <li>Iteration 2: Setting direction (questions and answers)</li>
+      <li>Iteration 3: Moving to three.js</li>
+      <li>Iteration 4: "Why is it low-poly and low quality?"</li>
+      <li>Iteration 5: The black box, holding the Earth, a better halo</li>
+      <li>Iteration 6: The black box again, optimisation, smoothness</li>
+      <li>Iteration 7: Shooting stars and interesting things in space</li>
+      <li>Iteration 8: Review and plan for the rooftop and transition</li>
+      <li>Iteration 9: Step 1, fixes and restructure</li>
+      <li>Iteration 10: Step 2, the rooftop greybox</li>
+      <li>Iteration 11: Naming, the user flow, running the server</li>
+      <li>Decisions log</li>
+      <li>Lessons learned</li>
+      <li>Current status and what's next</li>
+    </ol>
+  </div>
+
+  <h3>The idea in one paragraph</h3>
+  <p>The visitor starts on a rooftop in Cairo at night, beside a young man called Youssef. Everything around him on the roof is one of his worries: an unopened results envelope, a buzzing phone, an ironed interview shirt. After exploring, the visitor scrolls, and the camera pulls up and away through the city lights and the clouds until the whole Earth is visible. From up there, none of the worries can be seen. Then it returns to the roof, and Youssef goes back inside, a little lighter. The feeling the site is built around: <i>whatever is worrying you is smaller than it seems.</i></p>
+</section>
+
+<!-- ============================== 0. BRIEF ============================== -->
+<section>
+  <h2>1 · The brief and the references</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Brief</b>Use Spline to create the Earth in space from these references. It will be used for an immersive website that starts on a rooftop with a guy standing on it; everything around him is clickable to learn about him, and after enough exploring the visitor can scroll and leave Earth smoothly. Plan ahead, find the gaps, critique me and your own work. The website should give a feeling: whatever is worrying you is smaller than it seems.</div>
+
+  <div class="grid3">
+    <figure><img src="img/00-ref-1.webp" alt="" /><figcaption>Reference 1: backlit horizon arc, dark navy space.</figcaption></figure>
+    <figure><img src="img/00-ref-2.png" alt="" /><figcaption>Reference 2: the "Space Advisor" interactive site.</figcaption></figure>
+    <figure><img src="img/00-ref-3.webp" alt="" /><figcaption>Reference 3: night side with city lights.</figcaption></figure>
+  </div>
+
+  <h3>What I took from the references</h3>
+  <ul>
+    <li>Dark navy space, never pure black. The Earth backlit, so the sunlit edge glows and most of the disc is in shadow.</li>
+    <li>A thin blue atmosphere on the lit edge only.</li>
+    <li>City lights on the night side (reference 3) are the most emotional part: people are down there.</li>
+  </ul>
+
+  <h3>Critique given at the start</h3>
+  <ul>
+    <li><b>Spline probably can't carry the whole site.</b> A continuous rooftop-to-orbit scroll needs custom camera control and shaders. Recommendation: three.js for the site, Spline only as an asset tool.</li>
+    <li><b>Scale is the hardest problem.</b> 2 m (a person) to 12,000 km (Earth) can't be one continuous scene. It needs stages with hidden handoffs.</li>
+    <li><b>"Explore before you can scroll" risks losing visitors,</b> so it needs a progress cue and a skip.</li>
+    <li><b>The feeling comes from pacing, not polish:</b> intimacy first, then a slow, quiet pull-back. Sound matters more than the planet's detail.</li>
+  </ul>
+</section>
+
+<!-- ============================== 1. SPLINE ============================== -->
+<section>
+  <h2>2 · Iteration 1: Earth in Spline</h2>
+  <p class="meta">14 October 2026 · Tool: Spline 3D (driven through its MCP connection)</p>
+  <p>The open Spline file already contained an unrelated project (a "SEIF" logo scene), so the Earth was built in a new file to leave it untouched. The build used a high-resolution sphere, a separate cloud shell, a separate atmosphere shell, a starfield sphere, and one directional "sun".</p>
+
+  <div class="fix"><strong>Problem:</strong> Spline's texture layer does not accept image URLs, so real NASA maps couldn't be used.<br/><strong>Workaround:</strong> an AI-generated "Blue Marble" style texture. The continents are plausible but not accurate.</div>
+
+  <div class="grid">
+    <figure><img src="img/01-spline-first.jpg" alt="" /><figcaption>First result: the texture loads, but the planet is evenly lit with no day/night line, and a fresnel shell washes it blue.</figcaption></figure>
+    <figure><img src="img/01-spline-flat.jpg" alt="" /><figcaption>Lighting layer raised to 100%: still flat. Moving the sun changed nothing.</figcaption></figure>
+  </div>
+
+  <div class="fix"><strong>Debugging the lighting:</strong> with the sun at intensity 0 and ambient light off, the planet stayed fully lit (left). A plain test sphere beside it did respond to the sun (right). So the lights were fine; Earth's material wasn't using them. Removing and re-adding its lighting layer fixed it.</div>
+  <div class="grid">
+    <figure><img src="img/01-spline-sun-off.jpg" alt="" /><figcaption>Sun at 0 and still lit: proof the material ignored the lights.</figcaption></figure>
+    <figure><img src="img/01-spline-test-sphere.jpg" alt="" /><figcaption>Control test: a grey sphere shades correctly from the same sun.</figcaption></figure>
+  </div>
+</section>
+
+<section style="page-break-before:auto">
+  <div class="grid">
+    <figure><img src="img/01-spline-terminator.jpg" alt="" /><figcaption>After rebuilding the lighting layer: a real terminator (day/night line).</figcaption></figure>
+    <figure><img src="img/01-spline-rim.jpg" alt="" /><figcaption>Atmosphere shell lit by the sun, so the rim glows only on the day side.</figcaption></figure>
+    <figure><img src="img/01-spline-horizon.jpg" alt="" /><figcaption>Framed as a horizon arc like reference 1. Too milky at the top: polar cap and clouds.</figcaption></figure>
+    <figure><img src="img/01-spline-final.jpg" alt="" /><figcaption>Final Spline version: tilted so oceans catch the light. Closer to the references.</figcaption></figure>
+  </div>
+  <h3>Honest assessment at the time</h3>
+  <ul>
+    <li>The continents were AI-invented, and there were no city lights (a night-side-only effect needs a custom shader Spline can't do cleanly).</li>
+    <li>The clouds were hand-drawn soft blobs; the rim was hard-edged.</li>
+  </ul>
+</section>
+
+<!-- ============================== 2. DIRECTION ============================== -->
+<section>
+  <h2>3 · Iteration 2: Setting direction</h2>
+  <p class="meta">14 October 2026</p>
+  <p>Seven questions were asked to set direction before building further. The answers shaped everything that followed.</p>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Who is the guy?</td><td>A fictional character</td></tr>
+    <tr><td>Where and when is the rooftop?</td><td>A city, at night</td></tr>
+    <tr><td>What is the site for?</td><td>A uni module project</td></tr>
+    <tr><td>What happens at the end, in orbit?</td><td>A line of text. Optionally the visitor types a worry (demo later). Then zoom back to the roof, and the guy walks back inside</td></tr>
+    <tr><td>Tech stack</td><td>three.js</td></tr>
+    <tr><td>Visual style</td><td>Space photoreal; transition almost photoreal with volumetric clouds; rooftop stylized</td></tr>
+    <tr><td>Sound</td><td>Yes</td></tr>
+  </table>
+  <p>These were written into <code>PLAN.md</code> in the project, together with the five acts (rooftop, unlock, ascent, orbit, return) and the three-stage answer to the scale problem.</p>
+</section>
+
+<!-- ============================== 3. THREE.JS ============================== -->
+<section>
+  <h2>4 · Iteration 3: Moving to three.js</h2>
+  <p class="meta">14 October 2026</p>
+  <p>Real Earth textures (NASA-derived, from the three.js examples) were downloaded with your permission: day colour, city lights, clouds, terrain relief and ocean mask. A custom shader blends day and night, adds an ocean glint, cloud shadows, a twilight band and the atmosphere.</p>
+
+  <div class="fix"><strong>Problem:</strong> the npm install never finished. This machine intercepts secure connections to the npm registry and GitHub; every package failed three times before falling back to cache (~70 s each).<br/>
+  <strong>Decision:</strong> switch from React Three Fiber to <b>plain three.js loaded from a CDN</b> (jsDelivr, which works). No install, no build step: <code>npm run dev</code> just runs a tiny Node server. Simpler to read for a uni hand-in, too.</div>
+
+  <div class="grid">
+    <figure><img src="img/03-three-first.jpg" alt="" /><figcaption>First three.js render. City lights already work. Problems: blocky blue patches (the cloud map stores density in alpha, but the shader read red), blown-out day side, pink rim.</figcaption></figure>
+    <figure><img src="img/03-three-fix1.jpg" alt="" /><figcaption>Clouds fixed, bloom and haze reduced. The twilight band reads as rust.</figcaption></figure>
+  </div>
+  <figure style="width:60%"><img src="img/03-three-fix2.jpg" alt="" /><figcaption>Twilight narrowed. The remaining warm tone is the Sahara and Arabia under a low sun: real, not a shader artifact.</figcaption></figure>
+</section>
+
+<!-- ============================== 4. QUALITY ============================== -->
+<section>
+  <h2>5 · Iteration 4: "Why is it low-poly and low quality?"</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Your feedback</b>Why is it low-poly? And low quality?</div>
+  <p>Diagnosis found four separate causes:</p>
+  <table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr><td>Blurry land and clouds</td><td>2048 px textures stretched across the screen</td><td>4K NASA Blue Marble, Black Marble and clouds (permission asked)</td></tr>
+    <tr><td>Jagged edge</td><td>Bloom renders off-screen, skipping anti-aliasing</td><td>4× MSAA on the render buffer</td></tr>
+    <tr><td>Faceted rim</td><td>Too few polygons on the shells</td><td>512 / 384 segments</td></tr>
+    <tr><td>Crinkled-foil streaks</td><td>Terrain relief far too strong at low sun</td><td>Relief 1.2 → 0.3</td></tr>
+  </table>
+  <div class="grid">
+    <figure><img src="img/04-diagnose-zoom.png" alt="" /><figcaption>Zoomed diagnosis: soft textures and a jagged limb.</figcaption></figure>
+    <figure><img src="img/04-msaa.png" alt="" /><figcaption>After anti-aliasing and more segments: a clean edge.</figcaption></figure>
+  </div>
+</section>
+
+<section style="page-break-before:auto">
+  <div class="fix"><strong>New problem from the 4K maps:</strong> the city lights vanished, then the whole land glowed. The new night map (NASA Black Marble) tints land and ocean blue, while cities are neutral white. Measuring the pixels instead of guessing (Pacific 1,19,41 · Sahara 15,59,84 · Paris 92,97,99 · Cairo 91,90,88) showed the <b>red channel</b> isolates the cities cleanly.</div>
+  <div class="grid">
+    <figure><img src="img/04-4k-nolights.jpg" alt="" /><figcaption>4K maps: much sharper, but no city lights and foil-like streaks.</figcaption></figure>
+    <figure><img src="img/04-lights-wrong.jpg" alt="" /><figcaption>Wrong threshold: all land glowing, JPEG blocks over the ocean.</figcaption></figure>
+    <figure><img src="img/04-lights-red.jpg" alt="" /><figcaption>Red-channel detection: only real cities (the Nile, the Gulf).</figcaption></figure>
+    <figure><img src="img/04-lights-final.jpg" alt="" /><figcaption>Smaller towns let through: closer to reference 3.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 5. GLITCH ============================== -->
+<section>
+  <h2>6 · Iteration 5: Black box, holding the Earth, the halo</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Your feedback</b>Why is it glitching? There's a black box that keeps appearing. I want to hold the Earth and turn it. The weird halo needs to be better.</div>
+  <figure style="width:75%"><img src="img/05-user-glitch.webp" alt="" /><figcaption>Your screenshot: the old halo, an even band of blue painted around the planet.</figcaption></figure>
+  <ul>
+    <li><b>Black box:</b> twilight maths used <code>pow()</code> on numbers that can go negative. GLSL leaves that undefined, so some GPUs return NaN, and bloom smears one bad pixel into a black square. Fixed by squaring with <code>x * x</code>.</li>
+    <li><b>Holding the Earth:</b> drag to spin and tilt, momentum on release, the tilt settles back after 3 s, works with touch.</li>
+    <li><b>Halo:</b> replaced with a physically-motivated version measuring how much air your line of sight crosses: a thin pale-cyan line at the surface fading to deep blue, only on the sunlit side.</li>
+  </ul>
+  <div class="grid">
+    <figure><img src="img/05-new-halo.jpg" alt="" /><figcaption>New halo: thin and bright at the surface, fading upward.</figcaption></figure>
+    <figure><img src="img/05-drag-test.jpg" alt="" /><figcaption>After a simulated drag: the globe swung from Asia to Europe and North Africa.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 6. BLACK BOX AGAIN ============================== -->
+<section>
+  <h2>7 · Iteration 6: The black box again, optimise, smooth</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Your feedback</b>Fix the black box, optimise the scene and make it smooth.</div>
+  <figure style="width:80%"><img src="img/06-user-blackbox.png" alt="" /><figcaption>Your screenshot: a huge black box over the centre of the planet.</figcaption></figure>
+  <div class="fix"><strong>Real cause:</strong> one line the first fix missed (it only searched one <code>pow</code> pattern). Where the planet faces the camera head-on, rounding pushed a value just over 1.0, the base went negative, and <code>pow</code> returned NaN. The box's position, centred on the planet, was the clue.<br/>
+  <strong>Fix:</strong> every <code>pow</code> clamps both ends, plus a safety net at the end of every shader that turns any NaN or infinity into black before bloom sees it.</div>
+</section>
+
+<section style="page-break-before:auto">
+  <h3>Optimisation and smoothness</h3>
+  <ul>
+    <li>Canvas anti-aliasing off (it was duplicating the post-processing buffer's work).</li>
+    <li>Shaders compiled and 4K textures uploaded before the first frame, then a fade-in: no hitch on load.</li>
+    <li>Automatic quality: resolution and anti-aliasing step down on slow frames and up when there's headroom.</li>
+    <li>Fewer polygons where it doesn't show; lighter texture filtering.</li>
+  </ul>
+  <p>Measured: ~165 fps idle; while dragging the globe, 6.1 ms median and 6.5 ms 95th-percentile frames.</p>
+  <div class="grid">
+    <figure><img src="img/06-debug-panel.jpg" alt="" /><figcaption>The <code>?debug</code> view with live tuning sliders and the quality readout.</figcaption></figure>
+    <figure><img src="img/06-after-fix.jpg" alt="" /><figcaption>After a full spin with per-frame checks: no black box.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 7. EXTRAS ============================== -->
+<section>
+  <h2>8 · Iteration 7: Shooting stars and space extras</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Your request</b>Add shooting stars and interesting things in space.</div>
+  <ul>
+    <li><b>Shooting stars</b>, with rare green or orange fireballs.</li>
+    <li><b>Milky Way and three faint nebulae</b> aligned with the star band.</li>
+    <li><b>Aurora</b>: green curtains with magenta tops, night side only.</li>
+    <li><b>The Moon</b>: a crescent lit by the same sun, with earthshine.</li>
+    <li><b>Satellites</b>: 55 glinting dots including a Starlink train and the ISS, going dark in Earth's shadow.</li>
+  </ul>
+  <div class="fix"><strong>Problem:</strong> the aurora was invisible: the axial tilt leaned the North Pole toward the sunlit side, where the night-only aurora is masked. <strong>Fix:</strong> flip the tilt (northern winter, aurora season). This also changed the default framing.</div>
+  <div class="grid">
+    <figure><img src="img/07-moon-milkyway.jpg" alt="" /><figcaption>The Moon and faint Milky Way haze; no aurora yet.</figcaption></figure>
+    <figure><img src="img/07-aurora.jpg" alt="" /><figcaption>After the tilt flip: aurora arcing over the night side (first pass reads like a neon tube).</figcaption></figure>
+    <figure><img src="img/07-shooting-stars.jpg" alt="" /><figcaption>Two shooting stars, triggered from the debug panel to check rendering.</figcaption></figure>
+    <figure><img src="img/07-final-space.jpg" alt="" /><figcaption>Final space scene with all the extras.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 8. REVIEW ============================== -->
+<section>
+  <h2>9 · Iteration 8: Review and plan</h2>
+  <p class="meta">14 October 2026</p>
+  <div class="ask"><b>Your request</b>Review everything you did and let's plan for the rooftop and transition.</div>
+  <p>Every file was re-read, and the three.js source checked where it mattered. Findings:</p>
+  <ul>
+    <li>Bloom ran at 2.25× the pixels it needed from startup (confirmed in the three.js source).</li>
+    <li>Absolute file paths would break on GitHub Pages; no loading or error screen.</li>
+    <li>Two effects wasted GPU time every frame; the cloud map was 4.9 MB; 2.1 MB of unused textures.</li>
+    <li>Process mistakes owned up to: the abandoned Spline Earth, setting up npm before checking it worked, a partial first NaN fix, changing your framing without asking.</li>
+    <li>Design note: the orbit was getting busy, fighting the "quiet" feeling.</li>
+  </ul>
+  <h3>The plan</h3>
+  <table>
+    <tr><th>Scroll</th><th>What you see</th></tr>
+    <tr><td>0 – 15%</td><td>Camera pulls back from him; the roof shrinks into the block</td></tr>
+    <tr><td>15 – 40%</td><td>The city becomes a grid of lights; style drifts from stylized to real</td></tr>
+    <tr><td>40 – 55%</td><td>Up through a cloud deck; the switch to space happens inside the whiteout</td></tr>
+    <tr><td>55 – 100%</td><td>Above the clouds, Earth's curve, the orbit shot</td></tr>
+  </table>
+  <p>Answers to the open questions: <b>toon / painterly</b> style, <b>Quaternius</b> character (CC0), the roof is in <b>Cairo</b>, and the worries drafted for editing.</p>
+</section>
+
+<!-- ============================== 9. STEP 1 ============================== -->
+<section>
+  <h2>10 · Iteration 9: Step 1, fixes and restructure</h2>
+  <p class="meta">14 October 2026</p>
+  <p>All eleven review fixes, each checked in the browser, plus the structure the rooftop needs: <code>core/</code> (renderer, quality, loading, scroll timeline), <code>story.js</code> (which part of the journey you're in), and <code>stages/</code> (space first, rooftop next).</p>
+  <ul>
+    <li>Cloud map 4.9 MB → 1.36 MB, verified against the original (average difference 0.7 / 255).</li>
+    <li>Textures downloaded: 7.6 MB → 4.1 MB.</li>
+    <li>Bloom buffer now exactly half the canvas.</li>
+    <li>The Milky Way is drawn once at startup instead of every frame.</li>
+  </ul>
+  <div class="grid3">
+    <figure><img src="img/09-refactor.jpg" alt="" /><figcaption>After the restructure: identical output.</figcaption></figure>
+    <figure><img src="img/09-error-screen.jpg" alt="" /><figcaption>Error screen, tested by hiding a texture on purpose.</figcaption></figure>
+    <figure><img src="img/09-perf-panel.jpg" alt="" /><figcaption>Debug panel: story state, scroll, quality.</figcaption></figure>
+  </div>
+  <h3>The worries draft</h3>
+  <p>Youssef, 22, a final-year engineering student in Shubra. Seven worries, each a physical object on the roof: an unopened results envelope, a buzzing family group chat, a sketchbook he stopped opening, an ironed interview shirt, two glasses of tea (one untouched), his grandfather's empty pigeon tower, and the view of the Nile. All in <code>content/worries.md</code>, which the site reads directly.</p>
+</section>
+
+<!-- ============================== 10. ROOFTOP ============================== -->
+<section>
+  <h2>11 · Iteration 10: Step 2, the rooftop greybox</h2>
+  <p class="meta">14 October 2026 · Spline considered and not used: its connection can't export files three.js can load</p>
+  <ul>
+    <li><b>Cairo at real scale</b> (1 unit = 1 m): 9,285 buildings with shader-drawn windows, the Nile, two bridges, corniche traffic, party boats, green-lit minarets, the Cairo Tower.</li>
+    <li><b>The roof:</b> water tank, stairwell door, dishes, antenna, pigeon tower, washing line, plants in tins, string lights.</li>
+    <li><b>Interaction:</b> markers, hover glow, glide-in close-ups with a story panel, 0 / 7 counter, skip, keyboard list, unlock at 5 of 7.</li>
+  </ul>
+  <div class="grid">
+    <figure><img src="img/10-roof-first.jpg" alt="" /><figcaption>First render: right bones, but the far bank looks like Manhattan, the Nile milky lavender, bulbs huge.</figcaption></figure>
+    <figure><img src="img/10-roof-bulb.jpg" alt="" /><figcaption>Design flaw: the string lights crossed the roof at head height, so the camera sat inside a bulb.</figcaption></figure>
+  </div>
+</section>
+
+<section style="page-break-before:auto">
+  <figure><img src="img/10-roof-eyelevel.jpg" alt="" /><figcaption>The fix became the resting shot: lights raised into an overhead canopy, camera at eye level beneath them, behind Youssef, looking over the Nile.</figcaption></figure>
+  <div class="grid">
+    <figure><img src="img/10-roof-envelope.jpg" alt="" /><figcaption>Worry close-up: the envelope, its stone and stamp, text read live from the markdown file.</figcaption></figure>
+    <figure><img src="img/10-roof-view-bug.jpg" alt="" /><figcaption>Two bugs: the camera inside Youssef's head, and "*Look up.*" leaking into the last worry's text.</figcaption></figure>
+  </div>
+</section>
+
+<section style="page-break-before:auto">
+  <div class="grid">
+    <figure><img src="img/10-roof-view-fixed.jpg" alt="" /><figcaption>Both fixed: an unobstructed view and clean text.</figcaption></figure>
+    <figure><img src="img/10-roof-unlocked.jpg" alt="" /><figcaption>Unlocked: "Look up." and the scroll cue (later lowered off the string lights).</figcaption></figure>
+  </div>
+  <figure style="width:60%"><img src="img/10-roof-orbit.jpg" alt="" /><figcaption>Scrolling down cuts to orbit (temporary fade), scrolling back returns to the roof. End-to-end flow verified.</figcaption></figure>
+  <p>Measured on the rooftop: a steady 165 fps at top quality with all 9,285 buildings.</p>
+</section>
+
+<!-- ============================== 11. NAMING ============================== -->
+<section>
+  <h2>12 · Iteration 11: Naming, user flow, server</h2>
+  <p class="meta">20 – 21 October 2026</p>
+  <div class="ask"><b>Your request</b>Give it an outstanding, out-of-the-box name, one word. Then: make it an English word, maybe with a double meaning.</div>
+  <table>
+    <tr><th>Name</th><th>Meaning</th></tr>
+    <tr><td>Kabbar (first round)</td><td>From Egyptian <i>kabbar demaghak</i>, "let it go"; literally "make your head bigger"</td></tr>
+    <tr><td><b>Overlook</b> (recommended)</td><td>A high place you look out from (the roof) · to let something go (the message)</td></tr>
+    <tr><td>Groundless</td><td>Unfounded worries · leaving the ground</td></tr>
+    <tr><td>Weightless</td><td>Floating in orbit · free of what weighed on you</td></tr>
+    <tr><td>Lighten</td><td>The city lights · lightening the load</td></tr>
+  </table>
+  <h3>User flow</h3>
+  <p>Loading screen → enter screen (sound) → explore the rooftop ⇄ worry close-ups → 5 of 7 found or skip → he looks up → scroll up (roof, city, clouds, orbit) → orbit (closing line, hold the Earth, optional "type a worry") → scroll back down → ending (he walks inside, title).</p>
+  <figure style="width:60%"><img src="img/11-server.jpg" alt="" /><figcaption>The dev server running on 21 October: rooftop loads with no errors.</figcaption></figure>
+</section>
+
+<!-- ============================== DECISIONS ============================== -->
+<section>
+  <h2>13 · Decisions log</h2>
+  <table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td>three.js instead of Spline for the site</td><td>The scroll journey needs custom cameras and shaders; Spline stays an asset tool</td></tr>
+    <tr><td>Plain three.js from a CDN, no npm</td><td>npm was blocked by certificate interception on this machine; simpler for a hand-in</td></tr>
+    <tr><td>Real NASA maps, 4K</td><td>Real continents and real city lights; 2K blurred at this framing</td></tr>
+    <tr><td>Red channel for city lights</td><td>Measured: cities are neutral white, the background is blue</td></tr>
+    <tr><td>Safety net against NaN in every shader</td><td>One bad pixel becomes a huge black box after bloom</td></tr>
+    <tr><td>Aurora: tilt flipped to northern winter</td><td>Otherwise the aurora sat on the day side, invisible</td></tr>
+    <tr><td>A quieter orbit</td><td>The feeling needs stillness more than spectacle</td></tr>
+    <tr><td>Roof in Cairo, facing the Nile</td><td>The climb can rise out of Cairo's real lights on the NASA map</td></tr>
+    <tr><td>Worries live in a markdown file</td><td>The writing can be edited without touching code</td></tr>
+    <tr><td>Eye-level resting shot under string lights</td><td>More intimate; fixed the camera-inside-a-bulb flaw</td></tr>
+  </table>
+</section>
+
+<!-- ============================== LESSONS ============================== -->
+<section>
+  <h2>14 · Lessons learned</h2>
+  <ul>
+    <li><b>Check the environment before committing to tools.</b> The React setup was built before confirming npm worked; it cost a detour.</li>
+    <li><b>Measure, don't guess.</b> The city lights were fixed by sampling pixel values; the bloom bug by reading the library source; the cloud re-encode verified by comparing every pixel.</li>
+    <li><b>Search for the whole class of bug, not one instance.</b> The black box came back because the first fix only searched one <code>pow</code> pattern.</li>
+    <li><b>Control tests settle arguments.</b> A plain grey sphere next to the Spline Earth proved the lights worked and the material didn't.</li>
+    <li><b>Ask before changing what the user sees.</b> The aurora tilt fix changed the framing; it should have been a question.</li>
+    <li><b>Every fix is verified in the browser</b>, with screenshots, numbers, or both.</li>
+  </ul>
+</section>
+
+<!-- ============================== STATUS ============================== -->
+<section>
+  <h2>15 · Current status and what's next</h2>
+  <table>
+    <tr><th>Build step</th><th>Status</th></tr>
+    <tr><td>Space scene (Earth, atmosphere, lights, extras)</td><td><span class="tag">Done</span></td></tr>
+    <tr><td>Step 1: fixes and architecture</td><td><span class="tag">Done</span></td></tr>
+    <tr><td>Step 2: rooftop greybox and interaction</td><td><span class="tag">Done</span></td></tr>
+    <tr><td>Step 3: Youssef (Quaternius), real props, outlines</td><td><span class="tag warm">Next</span></td></tr>
+    <tr><td>Step 4: scroll timeline, roof → city pull-out</td><td>Planned</td></tr>
+    <tr><td>Step 5: volumetric cloud deck, scene swap</td><td>Planned</td></tr>
+    <tr><td>Step 6: entry over Cairo → orbit; reverse descent</td><td>Planned</td></tr>
+    <tr><td>Step 7: ending, sound, enter screen</td><td>Planned</td></tr>
+    <tr><td>Step 8: polish, mobile, accessibility, weak-laptop pass</td><td>Planned</td></tr>
+  </table>
+  <h3>Open decisions</h3>
+  <ul>
+    <li>Final name (Overlook recommended).</li>
+    <li>Rooftop floor: fill with more Cairo clutter, or keep sparse so the seven worries stand out.</li>
+    <li>Edits to the worries text and the closing line.</li>
+  </ul>
+  <h3>Running it</h3>
+  <p><code>npm run dev</code> in the project folder, then open <code>http://localhost:5173</code>. Add <code>?debug</code> for the free camera and tuning panel.</p>
+</section>
+
+</body>
+</html>

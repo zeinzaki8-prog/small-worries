@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Iterations board</title>
+<style>
+  @page { size: 1600px 2520px; margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b14; color: #e8edf7; font-family: "Segoe UI", system-ui, sans-serif; width: 1600px; padding: 48px 56px 56px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #2a2840; padding-bottom: 16px; margin-bottom: 26px; }
+  h1 { font-family: Georgia, serif; font-weight: 400; font-size: 40px; margin: 0; }
+  .legend { display: flex; gap: 18px; font-size: 14px; color: #a9a6bd; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .legend .p::before { background: #f0997b; } .legend .f::before { background: #5dcaa5; } .legend .n::before { background: #8e8ba6; }
+
+  .row { display: grid; grid-template-columns: 170px 1fr; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d1c2c; }
+  .label { font-family: Georgia, serif; font-size: 20px; line-height: 1.2; }
+  .label small { display: block; font-family: "Segoe UI", sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #8e8ba6; margin-bottom: 4px; }
+  .strip { display: flex; align-items: flex-start; gap: 10px; }
+  .shot { width: 250px; flex: none; }
+  .shot img { width: 250px; height: 165px; object-fit: cover; border-radius: 6px; border: 1px solid #2a2840; display: block; }
+  .tag { margin-top: 7px; font-size: 13.5px; line-height: 1.3; display: flex; gap: 7px; align-items: flex-start; }
+  .tag::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; }
+  .tag.p::before { background: #f0997b; } .tag.f::before { background: #5dcaa5; } .tag.n::before { background: #8e8ba6; }
+  .arrow { flex: none; width: 26px; height: 165px; display: flex; align-items: center; justify-content: center; color: #57546f; font-size: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Small Worries · iterations</h1>
+  <div class="legend"><span class="p">problem</span><span class="f">fixed / new</span><span class="n">reference / state</span></div>
+</header>
+
+<div class="row"><div class="label"><small>00</small>The brief</div><div class="strip">
+  <div class="shot"><img src="img/00-ref-1.webp"><div class="tag n">Backlit horizon arc</div></div>
+  <div class="shot"><img src="img/00-ref-2.png"><div class="tag n">Interactive space site</div></div>
+  <div class="shot"><img src="img/00-ref-3.webp"><div class="tag n">Night side, city lights</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>01</small>Earth in Spline</div><div class="strip">
+  <div class="shot"><img src="img/01-spline-first.jpg"><div class="tag p">Flat, washed blue</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/01-spline-sun-off.jpg"><div class="tag p">Sun off, still lit</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/01-spline-terminator.jpg"><div class="tag f">Lighting rebuilt: day / night</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/01-spline-final.jpg"><div class="tag f">Horizon arc, oceans lit</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>03</small>Into three.js</div><div class="strip">
+  <div class="shot"><img src="img/03-three-first.jpg"><div class="tag p">Blocky clouds, blown out</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/03-three-fix1.jpg"><div class="tag p">Rust twilight band</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/03-three-fix2.jpg"><div class="tag f">Balanced, real NASA maps</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>04</small>Low quality?</div><div class="strip">
+  <div class="shot"><img src="img/04-diagnose-zoom.png"><div class="tag p">Blurry, jagged edge</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/04-4k-nolights.jpg"><div class="tag p">4K sharp, lights gone</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/04-lights-wrong.jpg"><div class="tag p">All land glowing</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/04-lights-final.jpg"><div class="tag f">Only real cities</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>05</small>Halo + holding</div><div class="strip">
+  <div class="shot"><img src="img/05-user-glitch.webp"><div class="tag p">Painted-on halo</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/05-new-halo.jpg"><div class="tag f">Thin, sunlit-only air</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/05-drag-test.jpg"><div class="tag f">Grab and turn the Earth</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>06</small>Black box</div><div class="strip">
+  <div class="shot"><img src="img/06-user-blackbox.png"><div class="tag p">NaN pixel, bloomed huge</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/06-after-fix.jpg"><div class="tag f">Gone; shader safety net</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/06-debug-panel.jpg"><div class="tag f">165 fps, auto quality</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>07</small>Space extras</div><div class="strip">
+  <div class="shot"><img src="img/07-moon-milkyway.jpg"><div class="tag f">Moon, Milky Way</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/07-aurora.jpg"><div class="tag f">Aurora (tilt flipped)</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/07-shooting-stars.jpg"><div class="tag f">Shooting stars</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/07-final-space.jpg"><div class="tag n">Orbit, final</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>09</small>Step 1 · cleanup</div><div class="strip">
+  <div class="shot"><img src="img/09-refactor.jpg"><div class="tag f">Same look, new structure</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/09-error-screen.jpg"><div class="tag f">Error screen, not black</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/09-perf-panel.jpg"><div class="tag f">Textures 7.6 → 4.1 MB</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>10</small>Step 2 · rooftop</div><div class="strip">
+  <div class="shot"><img src="img/10-roof-first.jpg"><div class="tag p">Manhattan skyline, milky Nile</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-bulb.jpg"><div class="tag p">Camera inside a bulb</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-eyelevel.jpg"><div class="tag f">Eye level, light canopy</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-envelope.jpg"><div class="tag f">Worry close-up</div></div>
+</div></div>
+
+<div class="row"><div class="label"><small>10</small>Rooftop flow</div><div class="strip">
+  <div class="shot"><img src="img/10-roof-view-bug.jpg"><div class="tag p">Camera in his head</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-view-fixed.jpg"><div class="tag f">Clear view</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-unlocked.jpg"><div class="tag f">“Look up.” unlocks scroll</div></div><div class="arrow">→</div>
+  <div class="shot"><img src="img/10-roof-orbit.jpg"><div class="tag n">Scroll → orbit</div></div>
+</div></div>
+
+</body>
+</html>

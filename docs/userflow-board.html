@@ -1,0 +1,284 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>User flow board</title>
+<style>
+  @page { size: 1600px 8240px; margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b14; color: #e8edf7; font-family: "Segoe UI", system-ui, sans-serif; width: 1600px; padding: 48px 56px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #2a2840; padding-bottom: 16px; margin-bottom: 30px; }
+  h1 { font-family: Georgia, serif; font-weight: 400; font-size: 40px; margin: 0; }
+  .legend { display: flex; gap: 20px; font-size: 14px; color: #a9a6bd; align-items: center; }
+  .legend .pin { position: static; transform: none; display: inline-flex; margin-right: 6px; }
+  .legend .act { display: inline-block; width: 22px; height: 0; border-top: 2px solid #ffb36b; margin-right: 6px; vertical-align: middle; }
+  .legend .plan { display: inline-block; width: 20px; height: 14px; border: 1.5px dashed #8e8ba6; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+  .step { display: grid; grid-template-columns: 140px 880px 1fr; gap: 28px; align-items: start; }
+  .label { font-family: Georgia, serif; font-size: 22px; line-height: 1.2; padding-top: 4px; }
+  .label small { display: block; font-family: "Segoe UI", sans-serif; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #8e8ba6; margin-bottom: 6px; }
+  .label .state { display: table; margin-top: 10px; font-family: "Segoe UI", sans-serif; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: #1f2b2a; color: #5dcaa5; }
+  .label .state.plan { background: #252433; color: #a9a6bd; }
+  .label .state.temp { background: #33251f; color: #f0997b; }
+
+  .shot { position: relative; width: 880px; }
+  .shot img { width: 880px; height: 550px; object-fit: cover; display: block; border-radius: 8px; border: 1px solid #2a2840; }
+  .pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: #ffb36b; color: #2b1606; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(11, 11, 20, .75); }
+  .ring { position: absolute; border: 2px solid #ffb36b; border-radius: 10px; }
+  .drag { position: absolute; height: 0; border-top: 3px dashed #ffb36b; }
+  .drag::after { content: ""; position: absolute; right: -4px; top: -9px; border-left: 14px solid #ffb36b; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+  .drag.left::after { right: auto; left: -4px; border-left: none; border-right: 14px solid #ffb36b; }
+
+  ol.key { list-style: none; margin: 0; padding: 4px 0 0; counter-reset: k; }
+  ol.key li { counter-increment: k; display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.35; margin-bottom: 14px; }
+  ol.key li::before { content: counter(k); flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ffb36b; color: #2b1606; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  ol.key li.note::before { content: "!"; background: #2a2840; color: #ffb36b; }
+
+  .connector { display: grid; grid-template-columns: 140px 880px 1fr; gap: 28px; margin: 6px 0; }
+  .connector .line { height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+  .connector .line::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px solid #ffb36b; opacity: .55; }
+  .connector .line span { position: relative; background: #0b0b14; padding: 4px 14px; border: 1px solid #ffb36b; border-radius: 99px; font-size: 15px; color: #ffd2a6; }
+
+  .plan-card { width: 880px; height: 170px; border: 2px dashed #3f3d55; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; padding: 0 36px; color: #a9a6bd; }
+  .plan-card b { font-family: Georgia, serif; font-weight: 400; font-size: 24px; color: #e8edf7; margin-bottom: 6px; }
+  .plan-row { display: flex; gap: 12px; }
+  .plan-row .plan-card { width: 285px; height: 150px; padding: 0 22px; }
+  .plan-row .plan-card b { font-size: 19px; }
+
+  .grid7 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 880px; }
+  .grid7 figure { margin: 0; }
+  .grid7 img { width: 100%; height: 132px; object-fit: cover; border-radius: 6px; border: 1px solid #2a2840; display: block; }
+  .grid7 figcaption { font-size: 13.5px; margin-top: 5px; color: #d6d3e6; }
+  .grid7 figcaption i { color: #8e8ba6; font-style: normal; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Small Worries Â· user flow</h1>
+  <div class="legend">
+    <span><span class="pin">1</span>annotation</span>
+    <span><span class="act"></span>interaction to next scene</span>
+    <span><span class="plan"></span>planned, not built yet</span>
+  </div>
+</header>
+
+<!-- 1 LOADING -->
+<div class="step">
+  <div class="label"><small>01 Â· scene</small>Loading<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/01-loading.jpg">
+    <div class="pin" style="left:50%;top:41%">1</div>
+    <div class="pin" style="left:68%;top:56%">2</div>
+  </div>
+  <ol class="key"><li>Title (final name pending)</li><li>Progress bar: rooftop loads first; space loads later, in the background</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>loaded</span></div></div>
+
+<!-- 2 ENTER (planned) -->
+<div class="step">
+  <div class="label"><small>02 Â· scene</small>Enter screen<div class="state plan">planned Â· step 7</div></div>
+  <div class="plan-card"><b>â€œEnterâ€ Â· headphones recommended</b>One click starts the sound (browsers need a click before audio).</div>
+  <ol class="key"><li class="note">Not built yet</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>click enter</span></div></div>
+
+<!-- 3 ROOFTOP -->
+<div class="step">
+  <div class="label"><small>03 Â· scene</small>The rooftop<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/02-rooftop.jpg">
+    <div class="pin" style="left:76.5%;top:8%">1</div>
+    <div class="pin" style="left:92.5%;top:15%">2</div>
+    <div class="pin" style="left:38.5%;top:47%">3</div>
+    <div class="pin" style="left:21.7%;top:58%">4</div>
+    <div class="pin" style="left:30%;top:18%">5</div>
+    <div class="pin" style="left:12%;top:44%">6</div>
+    <div class="drag" style="left:58%;top:78%;width:24%"></div>
+    <div class="pin" style="left:70%;top:72%">7</div>
+  </div>
+  <ol class="key">
+    <li>Progress counter 0 / 7</li>
+    <li>Skip: unlocks straight away</li>
+    <li>Youssef, at the gap facing the Nile</li>
+    <li>Glowing marker: an undiscovered worry</li>
+    <li>String lights overhead</li>
+    <li>The Nile and the far bank</li>
+    <li>Drag to turn your head</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>drag to look around</span></div></div>
+
+<!-- 4 LOOK AROUND -->
+<div class="step">
+  <div class="label"><small>04 Â· interaction</small>Look around<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/03-look-around.jpg">
+    <div class="pin" style="left:19%;top:40%">1</div>
+    <div class="pin" style="left:55%;top:52%">2</div>
+    <div class="pin" style="left:76%;top:50%">3</div>
+    <div class="pin" style="left:30%;top:30%">4</div>
+  </div>
+  <ol class="key">
+    <li>The shirt on the washing line</li>
+    <li>The tea, on the tank's ledge</li>
+    <li>Stairwell door: the ending happens here</li>
+    <li>Neighbouring Shubra blocks</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>keep turning</span></div></div>
+
+<div class="step">
+  <div class="label"><small>04 Â· interaction</small>Turn around<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/04-pigeon-side.jpg">
+    <div class="pin" style="left:53%;top:12%">1</div>
+    <div class="pin" style="left:38%;top:75%">2</div>
+  </div>
+  <ol class="key">
+    <li>Pigeon tower marker</li>
+    <li>Lattice shadows from the moon</li>
+    <li class="note">Fixed today: these were unreachable by mouse before</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>point at a worry</span></div></div>
+
+<!-- 5 HOVER -->
+<div class="step">
+  <div class="label"><small>05 Â· interaction</small>Hover<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/05-hover.jpg">
+    <div class="ring" style="left:16%;top:62%;width:11%;height:27%"></div>
+    <div class="pin" style="left:30%;top:66%">1</div>
+  </div>
+  <ol class="key"><li>Warm tint and pointer cursor: it's clickable</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>click</span></div></div>
+
+<!-- 6 CLOSE-UPS -->
+<div class="step">
+  <div class="label"><small>06 Â· scene Ã—7</small>Worry close-ups<div class="state">built</div></div>
+  <div>
+    <div class="grid7">
+      <figure><img src="flow-img/06a-envelope.jpg"><figcaption>Envelope <i>Â· parapet</i></figcaption></figure>
+      <figure><img src="flow-img/06b-phone.jpg"><figcaption>Phone <i>Â· buzzing</i></figcaption></figure>
+      <figure><img src="flow-img/06c-sketchbook.jpg"><figcaption>Sketchbook <i>Â· chair</i></figcaption></figure>
+      <figure><img src="flow-img/06d-shirt.jpg"><figcaption>Shirt <i>Â· washing line</i></figcaption></figure>
+      <figure><img src="flow-img/06e-tea.jpg"><figcaption>Tea <i>Â· two glasses</i></figcaption></figure>
+      <figure><img src="flow-img/06f-pigeons.jpg"><figcaption>Pigeon tower <i>Â· empty</i></figcaption></figure>
+      <figure><img src="flow-img/06g-view.jpg"><figcaption>The view <i>Â· the Nile</i></figcaption></figure>
+    </div>
+  </div>
+  <ol class="key">
+    <li>Camera glides to the object</li>
+    <li>Panel: caption, title, his words</li>
+    <li>Counter goes up</li>
+    <li>Back to the roof / Esc / click the scene</li>
+    <li class="note">Fixed today: object kept above the panel on short screens</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>or Â· keyboard</span></div></div>
+
+<!-- 7 KEYBOARD -->
+<div class="step">
+  <div class="label"><small>07 Â· alternative</small>Keyboard<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/07-keyboard.jpg">
+    <div class="pin" style="left:27%;top:6%">1</div>
+  </div>
+  <ol class="key"><li>Tab reveals all seven worries; Enter opens one</li><li class="note">Fixed today: visible focus ring added</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>5 of 7 found Â· or skip</span></div></div>
+
+<!-- 8 UNLOCKED -->
+<div class="step">
+  <div class="label"><small>08 Â· scene</small>He looks up<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/08-unlocked.jpg">
+    <div class="pin" style="left:62%;top:28%">1</div>
+    <div class="pin" style="left:62%;top:38%">2</div>
+    <div class="pin" style="left:38.5%;top:47%">3</div>
+    <div class="pin" style="left:86%;top:17%">4</div>
+  </div>
+  <ol class="key">
+    <li>â€œLook up.â€</li>
+    <li>Scroll cue: scrolling opens</li>
+    <li>Youssef tilts his head up</li>
+    <li>Skip disappears</li>
+    <li class="note">Fixed today: hint no longer covers open panels</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>scroll â†“</span></div></div>
+
+<!-- 9 ASCENT -->
+<div class="step">
+  <div class="label"><small>09 Â· transition</small>The ascent<div class="state temp">placeholder</div></div>
+  <div>
+    <div class="shot"><img src="flow-img/09-transition.jpg" style="height:360px">
+      <div class="pin" style="left:66%;top:64%">1</div>
+    </div>
+    <div class="plan-row" style="margin-top:12px">
+      <div class="plan-card"><b>Pull-out</b>Roof shrinks into its block</div>
+      <div class="plan-card"><b>City of lights</b>Cairo becomes a grid of light</div>
+      <div class="plan-card"><b>Cloud deck</b>Whiteout hides the switch</div>
+    </div>
+  </div>
+  <ol class="key">
+    <li>Today: a fade through black</li>
+    <li class="note">Planned, steps 4â€“6: pull-out â†’ city â†’ clouds â†’ orbit</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>arrive</span></div></div>
+
+<!-- 10 ORBIT -->
+<div class="step">
+  <div class="label"><small>10 Â· scene</small>Orbit<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/10-orbit.jpg">
+    <div class="pin" style="left:68%;top:24%">1</div>
+    <div class="pin" style="left:74%;top:11%">2</div>
+    <div class="pin" style="left:63%;top:48%">3</div>
+    <div class="pin" style="left:56%;top:80%">4</div>
+    <div class="pin" style="left:13%;top:72%">5</div>
+  </div>
+  <ol class="key">
+    <li>Closing line (placeholder copy)</li>
+    <li>The Moon</li>
+    <li>Aurora</li>
+    <li>City lights: real NASA data</li>
+    <li>Atmosphere, sunlit edge</li>
+  </ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>drag the Earth</span></div></div>
+
+<!-- 11 HOLD THE EARTH -->
+<div class="step">
+  <div class="label"><small>11 Â· interaction</small>Hold the Earth<div class="state">built</div></div>
+  <div class="shot"><img src="flow-img/11-turn.jpg">
+    <div class="drag left" style="left:22%;top:60%;width:26%"></div>
+    <div class="pin" style="left:35%;top:53%">1</div>
+    <div class="pin" style="left:62%;top:47%">2</div>
+  </div>
+  <ol class="key"><li>Drag to spin and tilt, with momentum</li><li>Tilted toward you: the aurora oval over the pole</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>optional</span></div></div>
+
+<!-- 12 TYPE A WORRY (planned) -->
+<div class="step">
+  <div class="label"><small>12 Â· interaction</small>Type a worry<div class="state plan">planned Â· later</div></div>
+  <div class="plan-card"><b>Type a worry, watch it shrink</b>It becomes a point of light among the cities.</div>
+  <ol class="key"><li class="note">Not built yet (demo later)</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>scroll â†‘</span></div></div>
+
+<!-- 13 DESCENT -->
+<div class="step">
+  <div class="label"><small>13 Â· transition</small>Back down<div class="state temp">placeholder</div></div>
+  <div class="shot"><img src="flow-img/12-back.jpg" style="height:420px">
+    <div class="pin" style="left:66%;top:64%">1</div>
+  </div>
+  <ol class="key"><li>Today: a fade back to the roof</li><li class="note">Planned: the ascent in reverse, through the clouds</li></ol>
+</div>
+<div class="connector"><div></div><div class="line"><span>land</span></div></div>
+
+<!-- 14 ENDING (planned) -->
+<div class="step">
+  <div class="label"><small>14 Â· scene</small>Ending<div class="state plan">planned Â· step 7</div></div>
+  <div class="plan-card"><b>He goes inside</b>Pockets the envelope, takes the shirt, the door closes, light under the door, title.</div>
+  <ol class="key"><li class="note">Not built yet</li></ol>
+</div>
+
+</body>
+</html>

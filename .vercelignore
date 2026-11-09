@@ -1,0 +1,9 @@
+# Only the website goes to Vercel: index.html, src/, content/
+docs
+.claude
+server.js
+PLAN.md
+public/textures
+node_modules
+.vercel
+.env*
