@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { toon, glow, PALETTE } from './toon.js'
 import { createCairoTower } from './tower.js'
+import { createNileLife } from './nile.js'
+import { createCorniche } from './corniche.js'
 import { MOON_DIRECTION } from './sky.js'
 import { createReflections, createMovingReflections, updateReflections, createFeluccas, createPalms, createMosque, createRoofClutter, createSigns } from './cairo.js'
 
@@ -209,30 +211,66 @@ const waterFragment = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
 
+  // The river's surface: a slow swell running with the current (along z), wind chop across
+  // it, and fine ripples. \`fine\` fades the small waves out with distance so they don't shimmer.
+  float surface(vec2 p, float fine) {
+    float t = uTime;
+    float h = noise(p * vec2(0.035, 0.012) + vec2(0.0, t * 0.05));
+    h += noise(p * vec2(0.11, 0.045) + vec2(t * 0.06, -t * 0.11)) * 0.5;
+    h += noise(p * vec2(0.33, 0.16) - vec2(t * 0.15, t * 0.2)) * 0.25 * fine;
+    h += noise(p * vec2(0.9, 0.5) + vec2(t * 0.3, -t * 0.35)) * 0.12 * fine * fine;
+    return h;
+  }
+
+  // The same night sky the dome draws, so the water mirrors what's above it
+  vec3 sky(vec3 d) {
+    float h = max(d.y, 0.0);
+    vec3 col = mix(vec3(0.042, 0.023, 0.058), vec3(0.010, 0.015, 0.065), smoothstep(0.0, 0.22, h));
+    col = mix(col, vec3(0.0015, 0.003, 0.014), smoothstep(0.12, 0.75, h));
+    col += vec3(0.254, 0.085, 0.03) * (exp(-h * 11.0) + exp(-h * 3.2) * 0.22);
+    return col;
+  }
+
   void main() {
     vec2 p = vWorldPos.xz;
-    // Ripples, stretched across the current
-    float r = noise(p * vec2(0.08, 0.02) + vec2(0.0, uTime * 0.15)) * 0.6 + noise(p * vec2(0.3, 0.07) - vec2(0.0, uTime * 0.4)) * 0.4;
+    vec3 toEye = cameraPosition - vWorldPos;
+    float dist = length(toEye);
+    vec3 V = toEye / max(dist, 0.001);
 
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    vec3 N = normalize(vec3((r - 0.5) * 0.35, 1.0, (noise(p * 0.05 + 3.0) - 0.5) * 0.25));
-    float fres = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 5.0);
-    vec3 col = mix(vec3(0.006, 0.009, 0.018), vec3(0.06, 0.045, 0.075), fres); // sky reflection
+    // Surface normal from the height field (wider steps further away)
+    float fine = 1.0 / (1.0 + dist * 0.004);
+    float e = 0.6 + dist * 0.006;
+    float h0 = surface(p, fine);
+    float hx = surface(p + vec2(e, 0.0), fine);
+    float hz = surface(p + vec2(0.0, e), fine);
+    float steep = 2.2 / (1.0 + dist * 0.0012);
+    vec3 N = normalize(vec3(-(hx - h0) / e * steep, 1.0, -(hz - h0) / e * steep));
 
-    // Moon glitter path
+    // Fresnel: looking down you see into the murky green-brown Nile; at a glancing angle
+    // (most of the river from up here) it mirrors the sky and the glow over the city
+    float facing = clamp(dot(N, V), 0.0, 1.0);
+    float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
     vec3 R = reflect(-V, N);
-    float glint = pow(max(dot(R, normalize(uMoonDir)), 0.0), 300.0);
-    col += vec3(0.9, 0.92, 1.0) * glint * step(0.55, r) * 3.0;
+    R.y = abs(R.y);
+    vec3 deep = vec3(0.004, 0.009, 0.007);
+    vec3 col = mix(deep, sky(R), fres);
 
-    // Bank lights reflected as streaks running ACROSS the river (toward the viewer): thin
-    // along the bank, long across it, broken into shimmering dashes by the ripples
-    float nearEast = smoothstep(140.0, 0.0, abs(vWorldPos.x - uBanks.x));
-    float nearWest = smoothstep(220.0, 0.0, abs(vWorldPos.x - uBanks.y));
-    float lane = smoothstep(0.6, 0.8, noise(vec2(vWorldPos.z * 0.9, vWorldPos.x * 0.004)));
-    float dashes = smoothstep(0.45, 0.75, noise(vec2(vWorldPos.z * 0.25, vWorldPos.x * 0.35 + uTime * 0.6)));
-    col += vec3(1.0, 0.66, 0.36) * lane * dashes * (nearWest * 0.1);
+    // Moonlight breaking into glitter on the wave tops
+    float m = clamp(dot(R, normalize(uMoonDir)), 0.0, 1.0);
+    col += vec3(0.85, 0.9, 1.0) * (pow(m, 600.0) * 2.5 + pow(m, 60.0) * 0.05);
 
-    gl_FragColor = vec4(col, 1.0);
+    // The banks' lights lying on the water: columns of warm light smeared toward the
+    // viewer and broken up by the ripples. (Individual lamps add their own streaks on top.)
+    float wobble = (h0 - 0.9) * 14.0;
+    float colsW = noise(vec2((p.y + wobble) * 0.07, 3.0));
+    float colsE = noise(vec2((p.y + wobble) * 0.11, 9.0));
+    float broken = smoothstep(0.3, 0.8, noise(vec2(p.y * 0.25, p.x * 0.06 + uTime * 0.45)));
+    float nearWest = smoothstep(300.0, 0.0, p.x - uBanks.y);
+    float nearEast = smoothstep(110.0, 0.0, uBanks.x - p.x);
+    col += vec3(1.0, 0.62, 0.3) * colsW * colsW * broken * nearWest * nearWest * 0.22;
+    col += vec3(1.0, 0.7, 0.4) * colsE * colsE * broken * nearEast * 0.1;
+
+    gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -511,8 +549,16 @@ export function createCity({ seed = 3 } = {}) {
   // Satellite dishes, water tanks, stair boxes and rebar on every roof nearby
   group.add(createRoofClutter({ rng, lots: buildings.lots }))
 
+  // The Nile's own cast: pyramids on the horizon, floating restaurants, rowboats, reeds
+  const nileLife = createNileLife({ river: RIVER, rng })
+  group.add(nileLife.object)
+
   // Reflections of the far-bank promenade, the bridges, the hotels
-  const reflectLights = []
+  // The corniche road below us, its traffic, the flag, and the towers across the water
+  const corniche = createCorniche({ river: RIVER })
+  group.add(corniche.object)
+
+  const reflectLights = [...nileLife.lights, ...corniche.lights]
   for (const [x, y, z] of lamps) if (x < RIVER.east && Math.abs(z) < 2600) reflectLights.push({ x, y, z, color: '#ffad5c', intensity: 0.9 })
   for (const b of [north, south]) {
     for (const [x, y, z] of b.lamps) if (x < RIVER.east - 4 && x > RIVER.west + 4) reflectLights.push({ x, y, z: z + (z > b.z ? 2 : -2), color: '#ffb36b', intensity: 1 })
@@ -577,6 +623,8 @@ export function createCity({ seed = 3 } = {}) {
         if (b.mesh.position.z < -3000) b.mesh.position.z = 3000
       }
       feluccas.update(t, dt)
+      nileLife.update(t)
+      corniche.update(t, dt)
       tower.update(t)
       signs?.update(t)
       updateReflections(t)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs } from '../../prefs.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { createSky, MOON_DIRECTION } from './sky.js'
@@ -56,7 +57,7 @@ function nightEnvironment(renderer) {
  * looking west over the Nile.
  * Same interface as the other stages: preload / enter / exit / update / setProgress.
  */
-export function createRooftopStage({ core, canvas, story, timeline, reduceMotion = false, debug = false }) {
+export function createRooftopStage({ core, canvas, story, timeline, debug = false }) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 12000)
   camera.position.copy(HOME.position)
@@ -93,6 +94,9 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
     radioTitle: document.querySelector('#radio .radio-title'),
     radioStation: document.querySelector('#radio .radio-station'),
     radioCredit: document.querySelector('#radio .radio-credit'),
+    radioAbout: document.querySelector('#radio .radio-about'),
+    turnLeft: document.getElementById('turn-left'),
+    turnRight: document.getElementById('turn-right'),
   }
 
   // Where a pointer meets the roof floor (null if it's off the roof or too far to stroll)
@@ -108,6 +112,22 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
     if (!floorRay.ray.intersectPlane(floorPlane, floorHit)) return null
     if (Math.abs(floorHit.x) > 7.6 || Math.abs(floorHit.z) > 5.6 || floorHit.distanceTo(camera.position) > 16) return null
     return floorHit
+  }
+
+  // The canvas's text alternative follows what's on screen (WCAG 1.1.1)
+  const ROOF_LABEL =
+    'A rooftop in Shubra, Cairo, at night. Youssef, 22, stands at a gap in the wall looking over the Nile. ' +
+    'Across the water the Cairo Tower glows violet among lit glass towers; feluccas and floating restaurants sit on the river. ' +
+    'On the roof: string lights, a white plastic chair, an old radio on a stool, and a cat on the wall.'
+  let spokenLabel = ''
+  function describe() {
+    const c = hotspots.current
+    if (watching) return 'The rooftop at night. The view drifts slowly across the river and the sky on its own.'
+    if (!c) return ROOF_LABEL
+    if (c.id === 'radio') return 'Close-up of the old wooden radio: a cloth speaker grille, a tuning dial with a red needle, and three knobs for power, tuning and volume.'
+    if (c.id === 'view') return 'Looking out through the gap in the wall: the Nile at night, the Cairo Tower lit violet across the water, glass towers edged in gold light, boats and the city glowing to the horizon.'
+    const w = content.worries[c.id]
+    return w ? `Close-up on the roof: ${w.title.toLowerCase()}. ${w.caption}` : ROOF_LABEL
   }
 
   function setWatching(on) {
@@ -145,9 +165,9 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
       // moths at the bulbs, planes now and then, mist on the Nile (see life.js)
       const capTop = roof.floor + 1.1 + 0.08
       life = {
-        flock: createFlock({ reduceMotion }),
-        cat: createCat({ position: new THREE.Vector3(-8, capTop, -1.55), reduceMotion }),
-        teacup: createTeacup({ position: new THREE.Vector3(-7.98, capTop, 1.95), reduceMotion }),
+        flock: createFlock(),
+        cat: createCat({ position: new THREE.Vector3(-8, capTop, -1.55) }),
+        teacup: createTeacup({ position: new THREE.Vector3(-7.98, capTop, 1.95) }),
         moths: createMoths({ spots: roof.bulbSpots }),
         planes: createPlanes(),
         mist: createMist({ river: RIVER }),
@@ -185,7 +205,6 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
         controls = createLookControls({
           camera,
           canvas,
-          reduceMotion,
           canScroll: () => !timeline.locked,
           canWalk: () => !hotspots?.reading && !watching,
           canStand: roof.canStand,
@@ -202,6 +221,7 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
       radio = await createRadio({ position: roof.radio.position })
       radio.onChange((st) => {
         roof.radio.setOn(st.playing)
+        roof.radio.setTrack(st.index, radio.trackCount)
         ui.radio.classList.toggle('on', st.playing)
         ui.radioToggle.setAttribute('aria-label', st.playing ? 'Pause the radio' : 'Play the radio')
         ui.radioToggle.setAttribute('aria-pressed', String(st.playing))
@@ -210,6 +230,8 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
         ui.radioTitle.textContent = started ? st.track.title : 'Old Cairo songs · press play'
         ui.radioCredit.href = started ? st.track.page : st.creditUrl
         ui.radioCredit.title = st.credit
+        // What the song sounds like, in words (WCAG 1.2.1: a text alternative for audio)
+        ui.radioAbout.textContent = started ? (st.track.about ?? '') : ''
       })
       ui.radioToggle.addEventListener('click', () => radio.toggle())
       ui.radioNext.addEventListener('click', () => radio.next())
@@ -218,7 +240,29 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
         hotspots: roof.hotspots,
         // Things that respond but aren't worries: each whispers a line when touched
         extras: [
-          { id: 'radio', meshes: roof.radio.meshes, label: 'The radio (play / pause)', onClick: () => radio.toggle() },
+          // The radio has a close-up of its own: click it, then work the knobs
+          {
+            id: 'radio', label: 'The radio', meshes: roof.radio.meshes, focus: roof.radio.focus,
+            hint: 'Radio el-Sateh. Turn a knob.',
+            parts: roof.radio.knobs.map((k) => ({
+              label: { power: 'Power', tune: 'Tune', volume: 'Volume' }[k.id],
+              meshes: [k.hit, k.knob],
+              glow: [k.knob],
+              onClick: () => {
+                roof.radio.press(k.id)
+                if (k.id === 'power') {
+                  const wasOn = radio.playing
+                  radio.toggle()
+                  return wasOn ? 'Click. Off.' : 'It hums, warms up…'
+                }
+                if (k.id === 'tune') {
+                  radio.next()
+                  return radio.state.track.title
+                }
+                return ['Down low.', 'Just right.', 'Up loud.'][radio.cycleVolume()]
+              },
+            })),
+          },
           {
             id: 'cat', label: 'The cat', meshes: life.cat.meshes, group: life.cat.group, anchor: life.cat.anchor,
             lines: ['Mishmish. She belongs to the whole building.', 'She lets you. Briefly.', 'A slow blink. That means she likes you.'],
@@ -251,7 +295,6 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
         camera,
         controls,
         canvas,
-        reduceMotion,
         // Tap the floor to walk there; a ring shows where you'd go
         onTapEmpty: (e) => {
           const p = floorPoint(e)
@@ -283,6 +326,17 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
         ui.rise.hidden = false
         ui.rise.focus({ preventScroll: true })
       })
+
+      // Turn buttons (accessibility panel; on by default on touch screens): hold to keep
+      // turning, or press with the keyboard for a step. No dragging needed (WCAG 2.5.7).
+      for (const [btn, dir] of [[ui.turnLeft, 1], [ui.turnRight, -1]]) {
+        btn.addEventListener('pointerdown', (e) => {
+          btn.setPointerCapture?.(e.pointerId)
+          controls.hold?.(dir)
+        })
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(type, () => controls.hold?.(0))
+        btn.addEventListener('click', (e) => e.detail === 0 && controls.nudge?.(dir * 0.4))
+      }
 
       // Watch mode: hide everything and let the view drift. Any touch, click or key comes
       // back (and is swallowed, so it doesn't also click whatever is underneath).
@@ -316,6 +370,7 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
     },
 
     enter() {
+      spokenLabel = '' // re-describe the roof after coming back from orbit
       controls.enabled = true
       ui.hud.classList.add('show')
       ui.hudTools.classList.add('show')
@@ -331,21 +386,25 @@ export function createRooftopStage({ core, canvas, story, timeline, reduceMotion
       core.setDepthOfField(0, 1)
     },
 
-    update(dt, t) {
+    /** dt, t: the scene's clock (stops while motion is paused); realDt: wall time */
+    update(dt, t, realDt = dt) {
       fitView()
+      const label = describe()
+      if (label !== spokenLabel) canvas.setAttribute('aria-label', (spokenLabel = label))
+      sky.update(t)
       city.update(t, dt)
-      roof.update(t, dt)
-      roof.radio.update(t, dt)
+      roof.update(t, realDt)
+      roof.radio.update(t, realDt)
       youssef.update(dt, t)
       for (const l of Object.values(life)) l.update(t, dt)
-      hotspots.update(dt, t)
+      hotspots.update(realDt, t)
       // Close-ups of things on the roof: ease the background out of focus while a story is
       // open. Not for the view itself, where everything worth seeing is far away.
       const near = hotspots.focusDistance
       const d = near < 20 ? near : 0
       if (d) dofDistance = d
-      dof += ((d ? 1 : 0) - dof) * (1 - Math.exp(-3 * Math.min(dt, 0.1)))
-      core.setDepthOfField(reduceMotion ? (d ? 1 : 0) : dof, dofDistance)
+      dof += ((d ? 1 : 0) - dof) * (1 - Math.exp(-3 * Math.min(realDt, 0.1)))
+      core.setDepthOfField(prefs.reduceMotion ? (d ? 1 : 0) : dof, dofDistance)
     },
 
     idleCamera(dt) {

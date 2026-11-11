@@ -736,15 +736,29 @@ export function createRoof() {
     const dialMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#3a2c1c') })
     const dial = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), dialMat)
     dial.position.set(0.1, 0.14, 0.0765)
-    const knobMat = lit('#e8dcc0', { roughness: 0.4, unique: true })
-    const knobs = [0.07, 0.13].map((x) => {
-      const k = cyl(0.016, 0.016, 0.02, knobMat, x, 0.055, 0.082, 12)
+    // Three bakelite knobs under the dial: power, tuning, volume. Each turns when pressed
+    // (a notch shows it), and has a generous invisible disc round it as the touch target.
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false })
+    const knobs = [['power', 0.045], ['tune', 0.1], ['volume', 0.155]].map(([id, x]) => {
+      const pivot = new THREE.Group()
+      pivot.position.set(x, 0.05, 0.082)
+      const k = cyl(0.017, 0.019, 0.022, lit('#e8dcc0', { roughness: 0.35, unique: true }), 0, 0, 0, 16)
       k.rotation.x = Math.PI / 2
-      return k
+      const notch = box(0.004, 0.012, 0.004, lit('#3a2c1c', { roughness: 0.6 }), 0, 0.009, 0.011)
+      const hit = new THREE.Mesh(new THREE.CircleGeometry(0.027, 12), hitMat)
+      hit.position.z = 0.013
+      pivot.add(k, notch, hit)
+      return { id, pivot, knob: k, hit, turn: 0, shown: 0 }
     })
+    // The tuning needle on the dial
+    const needle = box(0.003, 0.04, 0.002, lit('#b8332a', { roughness: 0.5 }), 0, 0.016, 0)
+    const needlePivot = new THREE.Group()
+    needlePivot.position.set(0.1, 0.128, 0.0775)
+    needlePivot.add(needle)
+    let needleWant = -0.9
     const antenna = cyl(0.004, 0.004, 0.42, metal, 0.12, 0.42, -0.04, 5)
     antenna.rotation.z = -0.5
-    g.add(body, crown, grille, ...slats, dial, ...knobs, antenna)
+    g.add(body, crown, grille, ...slats, dial, needlePivot, ...knobs.map((k) => k.pivot), antenna)
     g.position.set(s.x, top, s.z)
     g.rotation.y = 0.7 // turned toward the resting view
     g.traverse((o) => (o.castShadow = true))
@@ -761,12 +775,34 @@ export function createRoof() {
     let level = 0
     let target = 0
     return {
-      meshes: [body, crown, grille, ...slats, dial, ...knobs],
+      meshes: [body, crown, grille, ...slats, dial],
       position: new THREE.Vector3(s.x, top + 0.12, s.z),
+      // Close-up: an arm's length in front of the set, looking at its controls
+      focus: {
+        position: new THREE.Vector3(s.x + Math.sin(0.7) * 0.8 + 0.03, top + 0.34, s.z + Math.cos(0.7) * 0.8),
+        target: new THREE.Vector3(s.x + 0.03, top + 0.15, s.z),
+      },
+      /** The knobs: { id, knob (the visible mesh, glows), hit (touch target) } */
+      knobs,
+      /** Turn a knob a notch (visual only; the stage does the rest) */
+      press(id) {
+        const k = knobs.find((k) => k.id === id)
+        if (k) k.turn += id === 'power' ? Math.PI * 0.5 : 0.7
+      },
+      /** Swing the needle to station i of n */
+      setTrack(i, n) {
+        needleWant = -0.9 + (1.8 * i) / Math.max(1, n - 1)
+      },
       setOn(v) {
         target = v ? 1 : 0
       },
       update(t, dt) {
+        const ease = 1 - Math.exp(-10 * Math.min(dt, 0.1))
+        for (const k of knobs) {
+          k.shown += (k.turn - k.shown) * ease
+          k.pivot.rotation.z = -k.shown
+        }
+        needlePivot.rotation.z += (-needleWant - needlePivot.rotation.z) * ease * 0.4
         level += (target - level) * (1 - Math.exp(-4 * Math.min(dt, 0.1)))
         const flicker = 1 + Math.sin(t * 13) * 0.02 * target
         dialMat.color.copy(off).lerp(on, level * flicker)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs, onPrefs } from '../../prefs.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { createEarth } from './earth.js'
@@ -18,7 +19,7 @@ const LOOK_AT = new THREE.Vector3(0.0, 0.78, 0)
  * Stage: orbit. Photoreal Earth, sky, and everything moving around it.
  * Interface shared by all stages: preload / enter / exit / update / setProgress.
  */
-export function createSpaceStage({ core, canvas, reduceMotion = false, debug = false }) {
+export function createSpaceStage({ core, canvas, debug = false }) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 2000)
   camera.position.copy(CAMERA_POS)
@@ -49,7 +50,7 @@ export function createSpaceStage({ core, canvas, reduceMotion = false, debug = f
 
   function driftCamera(t, dt) {
     // Slow "breathing" drift plus a little pointer parallax (paused while holding the globe)
-    const still = reduceMotion
+    const still = prefs.reduceMotion
     const parallax = globe?.dragging ? 0 : 1
     drift.set(
       CAMERA_POS.x + (still ? 0 : Math.sin(t * 0.05) * 0.04 + pointer.x * 0.05 * parallax),
@@ -88,7 +89,8 @@ export function createSpaceStage({ core, canvas, reduceMotion = false, debug = f
       scene.add(moon.object)
 
       shootingStars = createShootingStars({ camera })
-      shootingStars.enabled = !reduceMotion
+      shootingStars.enabled = !prefs.reduceMotion
+      onPrefs((key, on) => key === 'reduceMotion' && (shootingStars.enabled = !on))
 
       core.onPixelRatioChange((dpr) => {
         stars.object.material.uniforms.uPixelRatio.value = dpr

@@ -161,46 +161,203 @@ export function updateReflections(t) {
 // Feluccas: the Nile's sailing boats. Low wooden hull, a tall lateen sail on a long
 // diagonal yard. Some carry strings of lights for evening trips.
 // ---------------------------------------------------------------------------------------
-function felucca(rng, lit, lightColor) {
+// A surface lofted through rows of points (each row the same length), with vertex colours
+function loft(rows, colors) {
+  const n = rows[0].length
+  const pos = []
+  const col = []
+  const idx = []
+  rows.forEach((row, r) => {
+    row.forEach((p, i) => {
+      pos.push(p.x, p.y, p.z)
+      const c = colors[i]
+      col.push(c.r, c.g, c.b)
+    })
+    if (r === 0) return
+    for (let i = 0; i < n - 1; i++) {
+      const a = (r - 1) * n + i
+      const b = r * n + i
+      idx.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
+// Shared boat materials (lit by the moon and the city's glow like everything on the river)
+const boatMats = {}
+function boatMat(key, make) {
+  return (boatMats[key] ??= make())
+}
+const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra })
+
+function wakeTexture() {
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 128
+  const x = c.getContext('2d')
+  // two foam lines spreading from the stern, fading with distance
+  for (const side of [-1, 1]) {
+    const g = x.createLinearGradient(32, 0, 32 + side * 26, 128)
+    g.addColorStop(0, 'rgba(255,255,255,0.55)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    x.strokeStyle = g
+    x.lineWidth = 5
+    x.beginPath()
+    x.moveTo(32, 0)
+    x.quadraticCurveTo(32 + side * 10, 50, 32 + side * 28, 128)
+    x.stroke()
+  }
+  const mid = x.createLinearGradient(0, 0, 0, 90)
+  mid.addColorStop(0, 'rgba(255,255,255,0.3)')
+  mid.addColorStop(1, 'rgba(255,255,255,0)')
+  x.fillStyle = mid
+  x.fillRect(27, 0, 10, 90)
+  return new THREE.CanvasTexture(c)
+}
+
+/*
+ * A felucca: the shallow wooden sailing boat of the Nile. A long hull with a rising bow and
+ * stern, painted white with a band of colour; a short mast raked forward carrying a very
+ * long diagonal yard and one big triangular (lateen) sail, bellied by the wind, or rolled
+ * up along the yard when the boat is moored. Tourist boats have an awning, cushions,
+ * a string of bulbs up the yard and a lantern at the stern.
+ */
+function felucca(rng, { lit, lightColor, moored }) {
   const g = new THREE.Group()
-  const hullMat = toon(rng() < 0.5 ? '#e7dcc6' : '#d9c9a8')
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 8.5), hullMat)
-  hull.position.y = 0.45
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.18, 8.55), toon(rng() < 0.5 ? '#2f6a8a' : '#8a3a2f'))
-  stripe.position.y = 0.75
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.4, 4, 1), hullMat)
-  bow.rotation.x = Math.PI / 2
-  bow.rotation.y = Math.PI / 4
-  bow.scale.set(1, 1, 0.55)
-  bow.position.set(0, 0.45, 5.4)
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 9, 6), toon('#5a4634'))
-  mast.position.set(0, 5.4, 1.8)
-  // Lateen sail: a big triangle hanging from a long diagonal yard
-  const A = new THREE.Vector3(0, 1.6, 4.6) // yard's low front end
-  const B = new THREE.Vector3(0, 13.5, -4.4) // yard's high back end
-  const C = new THREE.Vector3(0, 1.5, -3.4) // clew, low at the back
-  const sailGeo = new THREE.BufferGeometry().setFromPoints([A, B, C])
-  sailGeo.computeVertexNormals()
-  const sail = new THREE.Mesh(sailGeo, toon('#cfc5b2', { side: THREE.DoubleSide }))
-  sail.position.x = 0.15
-  const yardLen = A.distanceTo(B)
-  const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, yardLen, 5), toon('#5a4634'))
-  yard.position.copy(A).add(B).multiplyScalar(0.5)
-  yard.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())
-  g.add(hull, stripe, bow, mast, sail, yard)
+  const white = new THREE.Color(rng() < 0.5 ? '#e9dfca' : '#dccdae')
+  const band = new THREE.Color(['#2f6a8a', '#8a3a2f', '#2f7a55', '#b8862e'][Math.floor(rng() * 4)])
+  const wood = new THREE.Color('#6a4a30')
+
+  // Hull: sections from stern (u = 0) to bow (u = 1)
+  const L = 10
+  const rows = []
+  const deckRows = []
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16
+    const z = (u - 0.47) * L
+    const beam = 1.25 * Math.pow(Math.sin(Math.PI * (0.06 + 0.94 * u)), 0.55) * (u > 0.97 ? 0.4 : 1)
+    const sheer = 0.72 + 0.75 * Math.pow(Math.abs(2 * u - 1), 2.3) + 0.35 * u * u * u
+    const keel = -0.05 + 0.3 * Math.pow(Math.abs(2 * u - 1), 3)
+    const P = (x, y) => new THREE.Vector3(x, y, z)
+    rows.push([
+      P(-beam, sheer), P(-beam * 0.97, sheer - 0.22), P(-beam * 0.97, sheer - 0.22), P(-beam * 0.72, keel + 0.22), P(0, keel),
+      P(beam * 0.72, keel + 0.22), P(beam * 0.97, sheer - 0.22), P(beam * 0.97, sheer - 0.22), P(beam, sheer),
+    ])
+    deckRows.push([P(-beam * 0.93, sheer - 0.28), P(beam * 0.93, sheer - 0.28)])
+  }
+  const hullMat = boatMat('hull', () => lambert('#ffffff', { vertexColors: true, side: THREE.DoubleSide }))
+  g.add(new THREE.Mesh(loft(rows, [band, band, white, white, white, white, white, band, band]), hullMat))
+  g.add(new THREE.Mesh(loft(deckRows, [wood, wood]), hullMat))
+
+  const spar = boatMat('spar', () => lambert('#5a4634'))
+  // Rudder and tiller
+  const rudder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.7), spar)
+  rudder.position.set(0, 0.45, -L * 0.47 - 0.3)
+  const tiller = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5), spar)
+  tiller.rotation.x = Math.PI / 2 - 0.2
+  tiller.position.set(0, 1.35, -L * 0.47 + 0.5)
+  g.add(rudder, tiller)
+
+  // Mast (short, raked forward) and the long lateen yard
+  const mastFoot = new THREE.Vector3(0, 0.6, 1.9)
+  const mastTop = new THREE.Vector3(0, 7.2, 2.9)
+  const stick = (a, b, r) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, a.distanceTo(b), 6), spar)
+    m.position.copy(a).add(b).multiplyScalar(0.5)
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())
+    g.add(m)
+  }
+  stick(mastFoot, mastTop, 0.11)
+  const A = new THREE.Vector3(0.1, 2.0, 5.6) // yard's low end, at the bow
+  const B = new THREE.Vector3(0.1, 14.5, -3.2) // its peak, high over the stern
+  const C = new THREE.Vector3(0.1, 1.9, -3.6) // the sail's loose corner, sheeted aft
+  stick(A, B, 0.07)
+
+  if (moored) {
+    // Sail rolled up and lashed along the yard
+    const furl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, A.distanceTo(B) * 0.92, 7), boatMat('canvas', () => lambert('#d6cab2', { side: THREE.DoubleSide })))
+    furl.position.copy(A).add(B).multiplyScalar(0.5)
+    furl.position.x += 0.22
+    furl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())
+    g.add(furl)
+  } else {
+    // The sail: a triangle subdivided so the wind can fill it (belly to leeward, +x)
+    const n = 8
+    const pos = []
+    const idx = []
+    const at = (i, j) => (i * (2 * n - i + 3)) / 2 + j // index of point (i, j), j <= n - i
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; j <= n - i; j++) {
+        const a = i / n
+        const b = j / n
+        const c = 1 - a - b
+        const p = new THREE.Vector3().addScaledVector(A, c).addScaledVector(B, a).addScaledVector(C, b)
+        p.x += 27 * a * b * c * 1.5 + b * c * 1.2 // fullest in the middle, loose along the foot
+        pos.push(p.x, p.y, p.z)
+        if (i < n && j < n - i) {
+          idx.push(at(i, j), at(i, j + 1), at(i + 1, j))
+          if (j < n - i - 1) idx.push(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j))
+        }
+      }
+    }
+    const sailGeo = new THREE.BufferGeometry()
+    sailGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    sailGeo.setIndex(idx)
+    sailGeo.computeVertexNormals()
+    g.add(new THREE.Mesh(sailGeo, boatMat('canvas', () => lambert('#d6cab2', { side: THREE.DoubleSide }))))
+  }
+  // Rigging: stays from the masthead to bow and stern, the sheet from the sail's corner
+  const rope = boatMat('rope', () => new THREE.LineBasicMaterial({ color: '#2a2018' }))
+  const lines = [mastTop, new THREE.Vector3(0, 1.75, L * 0.5), mastTop, new THREE.Vector3(0, 1.3, -L * 0.45), C, new THREE.Vector3(0, 1.2, -L * 0.4)]
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), rope))
+
+  // Awning over the benches, on four poles; cushions; two or three people
   if (lit) {
-    const n = 14
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 3.4), boatMat('awning' + (band.getHex() % 2), () => lambert(band.getHex() % 2 ? '#b8452e' : '#2e5f8a')))
+    awning.position.set(0, 2.55, -1.6)
+    g.add(awning)
+    for (const [x, z] of [[-0.95, -3.2], [0.95, -3.2], [-0.95, 0], [0.95, 0]]) stick(new THREE.Vector3(x, 0.7, z), new THREE.Vector3(x, 2.55, z), 0.035)
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.18, 3.0), boatMat('cushion', () => lambert('#8a2f3a')))
+    cushion.position.set(0, 0.85, -1.6)
+    g.add(cushion)
+  }
+  const person = boatMat('person', () => lambert('#2a2a30'))
+  const crew = lit ? 3 : 1
+  for (let i = 0; i < crew; i++) {
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.5, 3, 6), person)
+    body.position.set(i === 0 ? 0.3 : (rng() - 0.5) * 1.2, 1.3, i === 0 ? -L * 0.47 + 0.9 : -0.6 - rng() * 2)
+    g.add(body)
+  }
+
+  if (lit) {
+    const n = 16
     const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), glow(lightColor, 3.5), n)
     for (let i = 0; i < n; i++) {
       const p = A.clone().lerp(B, (i + 0.5) / n)
-      bulbs.setMatrixAt(i, _m.makeTranslation(0.2, p.y - 0.15, p.z))
+      bulbs.setMatrixAt(i, _m.makeTranslation(-0.12, p.y - 0.12, p.z))
     }
     g.add(bulbs)
   }
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), glow('#ffcf8a', 3))
-  lantern.position.set(0, 1.3, -3.6)
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), glow('#ffcf8a', 3))
+  lantern.position.set(0, lit ? 2.3 : 1.6, -3.4)
   g.add(lantern)
-  g.traverse((o) => (o.castShadow = false))
+
+  // Wake: foam lines trailing from the stern of a boat under way
+  if (!moored) {
+    const wake = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 22),
+      boatMat('wake', () => new THREE.MeshBasicMaterial({ map: wakeTexture(), transparent: true, opacity: 0.16, depthWrite: false, color: '#cfd8e6' })),
+    )
+    wake.rotation.set(-Math.PI / 2, 0, Math.PI) // flat on the water, foam starting at the stern
+    wake.position.set(0, 0.36, -L * 0.47 - 10.5)
+    wake.renderOrder = 2
+    g.add(wake)
+  }
   return g
 }
 
@@ -212,15 +369,15 @@ export function createFeluccas({ rng, river, count = 9 }) {
   for (let i = 0; i < count; i++) {
     const lit = i % 3 !== 2
     const color = colors[i % colors.length]
-    const f = felucca(rng, lit, color)
     // Moored near the banks or sailing mid-river
     const moored = i >= count - 3
+    const f = felucca(rng, { lit, lightColor: color, moored })
     const x = moored ? (i % 2 ? river.east - 14 - rng() * 12 : river.west + 14 + rng() * 12) : river.west + 60 + rng() * (river.east - river.west - 120)
     const z = -1300 + rng() * 2600
     f.position.set(x, 0, z)
     f.rotation.y = (rng() < 0.5 ? 0 : Math.PI) + (rng() - 0.5) * 0.25
     group.add(f)
-    boats.push({ mesh: f, speed: moored ? 0 : 0.8 + rng() * 1.2, dir: Math.cos(f.rotation.y) > 0 ? 1 : -1, phase: rng() * 10, lit, color })
+    boats.push({ mesh: f, speed: moored ? 0 : 0.8 + rng() * 1.2, dir: Math.cos(f.rotation.y) > 0 ? 1 : -1, phase: rng() * 10, lit, color, heel: moored ? 0 : 0.07 })
   }
   return {
     object: group,
@@ -230,8 +387,10 @@ export function createFeluccas({ rng, river, count = 9 }) {
         b.mesh.position.z += b.speed * b.dir * dt
         if (b.mesh.position.z > 2200) b.mesh.position.z = -2200
         if (b.mesh.position.z < -2200) b.mesh.position.z = 2200
-        b.mesh.position.y = Math.sin(t * 0.9 + b.phase) * 0.08
-        b.mesh.rotation.z = Math.sin(t * 0.7 + b.phase) * 0.025
+        // riding the swell: a slow rise and fall, a roll, and a lean away from the wind
+        b.mesh.position.y = Math.sin(t * 0.9 + b.phase) * 0.1
+        b.mesh.rotation.z = b.heel + Math.sin(t * 0.7 + b.phase) * 0.03
+        b.mesh.rotation.x = Math.sin(t * 0.55 + b.phase * 2) * 0.015
       }
     },
     /** Light sources for the moving reflections */

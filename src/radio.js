@@ -23,6 +23,10 @@ export async function createRadio({ url = 'content/radio.json', position }) {
   let pan = null
   let distanceGain = null
   let sceneGain = null
+  let volumeGain = null
+  // The volume knob steps round these; it starts in the middle
+  const VOLUMES = [0.35, 0.75, 1.1]
+  let volume = 1
   let index = 0
   let playing = false
   let sceneLevel = 1
@@ -50,7 +54,10 @@ export async function createRadio({ url = 'content/radio.json', position }) {
     pan = ctx.createStereoPanner()
     distanceGain = ctx.createGain()
     sceneGain = ctx.createGain()
-    src.connect(low).connect(high).connect(body).connect(pan).connect(distanceGain).connect(sceneGain).connect(ctx.destination)
+    src.connect(low).connect(high).connect(body).connect(pan).connect(distanceGain).connect(sceneGain)
+    volumeGain = ctx.createGain()
+    volumeGain.gain.value = VOLUMES[volume]
+    sceneGain.connect(volumeGain).connect(ctx.destination)
   }
 
   function load(i) {
@@ -113,6 +120,15 @@ export async function createRadio({ url = 'content/radio.json', position }) {
     next() {
       load(index + 1)
       return play()
+    },
+    /** The volume knob: quiet → medium → loud → quiet. Returns the new step (0, 1, 2). */
+    cycleVolume() {
+      volume = (volume + 1) % VOLUMES.length
+      if (volumeGain) volumeGain.gain.setTargetAtTime(VOLUMES[volume], ctx.currentTime, 0.08)
+      return volume
+    },
+    get trackCount() {
+      return tracks.length
     },
     /** 1 on the roof, 0 in orbit: eased per frame in update() */
     setSceneLevel(v) {

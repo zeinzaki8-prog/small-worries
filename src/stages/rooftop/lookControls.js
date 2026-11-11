@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs } from '../../prefs.js'
 
 const PITCH_MIN = THREE.MathUtils.degToRad(-25)
 const PITCH_MAX = THREE.MathUtils.degToRad(35)
@@ -26,7 +27,7 @@ const MOVE_KEYS = { w: 'fwd', s: 'back', a: 'left', d: 'right', ArrowUp: 'fwd', 
  * from a tap on the floor. `canStand(x, z)` keeps you on the roof and out of the furniture;
  * blocked moves slide along whatever is in the way.
  */
-export function createLookControls({ camera, canvas, reduceMotion = false, canScroll = () => false, canWalk = () => true, canStand = () => true }) {
+export function createLookControls({ camera, canvas, canScroll = () => false, canWalk = () => true, canStand = () => true }) {
   const target = new THREE.Vector3()
   const euler = new THREE.Euler(0, 0, 0, 'YXZ')
   let yaw = 0
@@ -125,6 +126,8 @@ export function createLookControls({ camera, canvas, reduceMotion = false, canSc
     if (e.target instanceof Element && e.target.closest('input, textarea, select')) return
     if (['ArrowLeft', 'ArrowRight'].includes(e.key)) keys.add(e.key)
     const move = MOVE_KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]
+    // W A S D can be switched off in the accessibility panel (WCAG 2.1.4); the arrows stay
+    if (move && !e.key.startsWith('Arrow') && !prefs.keyWalk) return
     if (move && !(e.key.startsWith('Arrow') && canScroll())) {
       if (e.key.startsWith('Arrow') && e.target instanceof Element && e.target.closest('button, a')) return
       moving.add(move)
@@ -165,6 +168,18 @@ export function createLookControls({ camera, canvas, reduceMotion = false, canSc
     get dragging() {
       return dragging
     },
+    /** On-screen turn buttons: hold(-1 | 1) while pressed, hold(0) on release */
+    hold(dir) {
+      keys.delete('ArrowLeft')
+      keys.delete('ArrowRight')
+      if (dir < 0) keys.add('ArrowLeft')
+      if (dir > 0) keys.add('ArrowRight')
+    },
+    /** A single step of turning (keyboard press on a turn button): radians, + is left */
+    nudge(angle) {
+      if (prefs.reduceMotion) yaw += angle
+      else velYaw = angle * INERTIA // coasts to a stop after turning about `angle`
+    },
     /** Stroll to a point on the floor (world x, z) */
     walkTo(x, z) {
       walkGoal = { x, z }
@@ -184,7 +199,7 @@ export function createLookControls({ camera, canvas, reduceMotion = false, canSc
 
       if (auto) {
         // Long, slow sweeps: ±40° round where it started, the gaze rising and settling
-        auto.t += dt * (reduceMotion ? 0.4 : 1)
+        auto.t += dt * (prefs.reduceMotion ? 0.4 : 1)
         const wantYaw = auto.yaw + Math.sin(auto.t * 0.07) * 0.7
         const wantPitch = THREE.MathUtils.clamp(0.04 + Math.sin(auto.t * 0.043 + 1) * 0.12, PITCH_MIN, PITCH_MAX)
         const k = 1 - Math.exp(-0.8 * dt)
@@ -230,7 +245,7 @@ export function createLookControls({ camera, canvas, reduceMotion = false, canSc
       }
 
       // Idle life: lean a few degrees toward the pointer, plus a slow breath
-      const alive = reduceMotion ? 0 : 1
+      const alive = prefs.reduceMotion || prefs.pauseMotion ? 0 : 1
       const wantYaw = dragging ? sway.yaw : -hover.x * 0.035 * alive
       const wantPitch = dragging ? sway.pitch : hover.y * 0.02 * alive
       const s = 1 - Math.exp(-2 * dt)

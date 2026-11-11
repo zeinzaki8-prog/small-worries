@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs } from '../prefs.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
@@ -84,7 +85,6 @@ export function createRenderer(canvas) {
   composer.addPass(new OutputPass())
   const lens = new ShaderPass(LensShader)
   composer.addPass(lens)
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches // grain holds still
   // EffectComposer takes a handed-in target's size as already-scaled and multiplies by the
   // DPR again when sizing passes, which made bloom start at 2.25x the pixels. Size it explicitly.
   composer.setPixelRatio(tiers[tier].dpr)
@@ -195,7 +195,7 @@ export function createRenderer(canvas) {
     adapt,
     resize,
     render() {
-      if (!still) lens.uniforms.uTime.value = performance.now() / 1000
+      if (!prefs.reduceMotion && !prefs.pauseMotion) lens.uniforms.uTime.value = performance.now() / 1000 // else the grain holds still
       composer.render()
     },
   }

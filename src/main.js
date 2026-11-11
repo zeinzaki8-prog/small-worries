@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs } from './prefs.js'
 
 import { createRenderer } from './core/renderer.js'
 import { createLoader, webglAvailable } from './core/loader.js'
@@ -8,11 +9,11 @@ import { createRooftopStage } from './stages/rooftop/index.js'
 import { createSpaceStage } from './stages/space/index.js'
 import { createTour } from './tour.js'
 import { createAmbience } from './ambience.js'
+import { createA11yPanel } from './a11y.js'
 
 // ?debug in the URL: free cameras + tuning panel
 const params = new URLSearchParams(location.search)
 const debug = params.has('debug')
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const loader = createLoader()
 const canvas = document.getElementById('scene')
@@ -30,7 +31,7 @@ async function boot() {
   document.body.dataset.story = story.state
 
   // Rooftop first: it's what people see, so it's the only thing we wait for.
-  const rooftop = createRooftopStage({ core, canvas, story, timeline, reduceMotion, debug })
+  const rooftop = createRooftopStage({ core, canvas, story, timeline, debug })
   await rooftop.preload()
 
   let active = null
@@ -46,7 +47,7 @@ async function boot() {
   setActive(rooftop)
 
   // Space loads quietly in the background while the visitor explores the roof
-  const space = createSpaceStage({ core, canvas, reduceMotion, debug })
+  const space = createSpaceStage({ core, canvas, debug })
   let spaceReady = false
   const spaceLoading = space
     .preload()
@@ -90,9 +91,12 @@ async function boot() {
   addEventListener('pointerdown', firstGesture, true)
   addEventListener('keydown', firstGesture, true)
 
+  // Accessibility settings (the person-in-a-circle button, top left)
+  createA11yPanel()
+
   // First visit (or ?tour): a short guide to what to do, once the loader has faded
-  const tour = createTour({ hotspots: rooftop.hotspots, reduceMotion })
-  if (!debug && (!tour.seen || params.has('tour'))) setTimeout(tour.open, reduceMotion ? 200 : 1600)
+  const tour = createTour({ hotspots: rooftop.hotspots })
+  if (!debug && (!tour.seen || params.has('tour'))) setTimeout(tour.open, prefs.reduceMotion ? 200 : 1600)
 
   // --- TEMPORARY transition (until build steps 4–6) -------------------------------------
   // Scrolling past halfway cuts through black to orbit; scrolling back returns to the roof.
@@ -104,6 +108,7 @@ async function boot() {
     if (v >= 0.5 && active === rooftop && spaceReady) {
       setActive(space)
       story.go('orbit')
+      canvas.setAttribute('aria-label', 'The Earth from orbit at night. Somewhere on the dark side, the lights of Cairo and the Nile are a thin bright thread.')
     } else if (v < 0.5 && active === space) {
       setActive(rooftop)
       story.go('unlocked')
@@ -113,11 +118,15 @@ async function boot() {
   }
 
   const clock = new THREE.Clock()
+  // The scene keeps its own clock so "Pause motion" can stop it (WCAG 2.2.2) while anything
+  // the visitor does (looking, walking, camera glides, the radio's knobs) runs in real time
+  let sceneT = 0
   core.renderer.setAnimationLoop(() => {
     const rawDt = clock.getDelta()
     core.adapt(rawDt)
     const dt = Math.min(rawDt, 0.1)
-    const t = clock.elapsedTime
+    const sceneDt = prefs.pauseMotion ? 0 : dt
+    sceneT += sceneDt
     timeline.update(dt)
     placeholderTransition()
     // The radio lives on the roof: it fades out as you rise and back in as you return
@@ -127,8 +136,8 @@ async function boot() {
       radio.setSceneLevel(1 - THREE.MathUtils.smoothstep(timeline.value, 0.12, 0.5))
       radio.update(rooftop.camera, dt)
     }
-    active.update(dt, t)
-    active.idleCamera(dt, t)
+    active.update(sceneDt, sceneT, dt)
+    active.idleCamera(dt, sceneT)
     core.render()
   })
 

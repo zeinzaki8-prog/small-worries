@@ -1,3 +1,4 @@
+import { prefs } from './prefs.js'
 /**
  * First-visit guide: a short, skippable walk through what to do on the roof. Each step can
  * point at something: a worry in the 3D scene (it glows, and a ring follows it on screen),
@@ -19,7 +20,7 @@ const STEPS = [
     target: { worry: true },
     kicker: '1 · Find',
     title: 'Things that glow are on his mind.',
-    body: '<span class="for-pointer">Click</span><span class="for-touch">Tap</span> one to hear what it’s about. There are seven, scattered around the roof.',
+    body: '<span class="for-pointer">Click</span><span class="for-touch">Tap</span> one to hear what it’s about. There are seven, scattered around the roof, and every one is also in the <strong>List</strong> (top right), if they’re hard to spot.',
   },
   {
     gesture: true,
@@ -43,7 +44,7 @@ const STEPS = [
     target: { el: '#hud-tools' },
     kicker: 'Just watch, just listen',
     title: 'Or do nothing at all.',
-    body: 'The eye hides everything and lets the night play on its own. The speaker turns the city’s sounds on or off. Inside a story, <strong>Just look</strong> puts the card aside.',
+    body: 'The eye hides everything and lets the night play on its own. The speaker turns the city’s sounds on or off. The person in a circle opens <strong>accessibility settings</strong>: pause motion, larger text, turn buttons, highlight colour and more.',
   },
   {
     target: { el: '#radio' },
@@ -54,7 +55,7 @@ const STEPS = [
   },
 ]
 
-export function createTour({ hotspots, onStart, onEnd, reduceMotion }) {
+export function createTour({ hotspots, onStart, onEnd }) {
   const root = document.getElementById('tour')
   const ring = root.querySelector('.tour-ring')
   const card = root.querySelector('.tour-card')
@@ -168,7 +169,7 @@ export function createTour({ hotspots, onStart, onEnd, reduceMotion }) {
     root.classList.remove('open')
     document.body.classList.remove('touring')
     cancelAnimationFrame(raf)
-    setTimeout(() => (root.hidden = true), reduceMotion ? 0 : 350)
+    setTimeout(() => (root.hidden = true), prefs.reduceMotion ? 0 : 350)
     onEnd?.()
     if (returnFocus instanceof HTMLElement && returnFocus !== document.body) returnFocus.focus({ preventScroll: true })
     else help.focus({ preventScroll: true })

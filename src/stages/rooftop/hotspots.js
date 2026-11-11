@@ -1,8 +1,15 @@
 import * as THREE from 'three'
+import { prefs } from '../../prefs.js'
 import { addHighlight } from './toon.js'
+import { onPrefs } from '../../prefs.js'
+import { GLOSSARY } from '../../content.js'
 
 const FOCUS_SECONDS = 1.5
-const GLOW_COLOR = new THREE.Color('#ffb070')
+// The glow on things you haven't read. One shared colour, so the accessibility panel can
+// switch it for every object at once: blue and white stay distinct for colour-blind eyes.
+const HIGHLIGHTS = { warm: '#ffb070', blue: '#5fb4ff', white: '#ffffff' }
+const GLOW_COLOR = new THREE.Color(HIGHLIGHTS[document.body.dataset.highlight] ?? HIGHLIGHTS.warm)
+onPrefs((key, value) => key === 'highlight' && GLOW_COLOR.set(HIGHLIGHTS[value] ?? HIGHLIGHTS.warm))
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
@@ -12,13 +19,14 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
  * close-up and opens a story card that sits beside the object in the scene, tied to it by a
  * thin line. A counter tracks progress; reaching `unlockAt` (or Skip) calls onUnlock once.
  */
-export function createHotspots({ hotspots, extras = [], content, camera, controls, canvas, unlockAt = 5, onUnlock, onTapEmpty, onHoverEmpty, reduceMotion }) {
+export function createHotspots({ hotspots, extras = [], content, camera, controls, canvas, unlockAt = 5, onUnlock, onTapEmpty, onHoverEmpty }) {
   const ui = {
     count: document.getElementById('found-count'),
     total: document.getElementById('found-total'),
     skip: document.getElementById('skip'),
     panel: document.getElementById('panel'),
     card: document.querySelector('#panel .card'),
+    gloss: document.querySelector('#panel .card-gloss'),
     arabic: document.querySelector('#panel .card-ar'),
     progress: document.querySelector('#panel .card-progress'),
     caption: document.querySelector('#panel .panel-caption'),
@@ -33,6 +41,10 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     listToggle: document.getElementById('list-toggle'),
     whisper: document.getElementById('whisper'),
     hideCard: document.querySelector('#panel .panel-hide'),
+    inspect: document.getElementById('inspect'),
+    inspectHint: document.querySelector('#inspect .inspect-hint'),
+    inspectParts: document.querySelector('#inspect .inspect-parts'),
+    inspectBack: document.querySelector('#inspect .inspect-back'),
     showCard: document.getElementById('show-card'),
   }
 
@@ -102,6 +114,10 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       byMesh.set(m, x)
     }
     prepareGlow(x)
+    for (const part of x.parts ?? []) {
+      part.hl = { amount: { value: 0 }, color: { value: GLOW_COLOR } }
+      for (const m of part.glow) addHighlight(m.material, part.hl)
+    }
     if (x.listed === false) continue // passing boats: flavour, not something to hunt for
     const li = document.createElement('li')
     const btn = document.createElement('button')
@@ -127,6 +143,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     }, 3600)
   }
   function activate(x) {
+    if (x.focus) return focus(x) // it has a close-up of its own: go and look
     x.onClick?.()
     if (x.lines?.length) whisper(x, x.lines[x.said++ % x.lines.length])
   }
@@ -188,7 +205,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
 
   function moveCamera(to, onDone) {
     const from = { p: camera.position.clone(), t: controls.target.clone() }
-    if (reduceMotion) {
+    if (prefs.reduceMotion) {
       camera.position.copy(to.p)
       controls.target.copy(to.t)
       camera.lookAt(to.t)
@@ -215,7 +232,9 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     const p = h.focus.position
     const aim = h.focus.target.clone()
     const dist = p.distanceTo(aim)
-    if (sideLayout()) {
+    if (h.isExtra) {
+      // an object you operate (the radio): keep it dead centre
+    } else if (sideLayout()) {
       const forward = aim.clone().sub(p).normalize()
       const right = forward.clone().cross(camera.up).normalize()
       const halfW = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect
@@ -224,8 +243,50 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       aim.y -= Math.min(dist * 0.17, 0.45) // capped: the far "view" target stays level
     }
     focusPose = { p: p.clone(), t: aim }
-    moveCamera(focusPose, () => openPanel(h))
+    moveCamera(focusPose, () => (h.isExtra ? openInspect(h) : openPanel(h)))
   }
+
+  // Close-up of something you operate rather than read (the radio): no card, just a hint, a
+  // real button for each control (keyboard, screen reader, big thumbs) and a way back.
+  // The controls on the object itself glow and can be pressed directly.
+  let hoveredPart = null
+  function openInspect(x) {
+    ui.inspectHint.textContent = x.hint ?? ''
+    ui.inspectParts.replaceChildren(
+      ...(x.parts ?? []).map((part) => {
+        const b = document.createElement('button')
+        b.className = 'ghost-button'
+        b.textContent = part.label
+        b.addEventListener('click', () => pressPart(x, part))
+        return b
+      }),
+    )
+    ui.inspect.hidden = false
+    document.body.classList.add('inspecting')
+    requestAnimationFrame(() => ui.inspect.classList.add('open'))
+    ui.inspectBack.focus({ preventScroll: true })
+  }
+  function pressPart(x, part) {
+    const said = part.onClick?.()
+    if (said) whisper(x, said)
+  }
+  function pickPart(e) {
+    if (!focused?.parts) return null
+    const rect = canvas.getBoundingClientRect()
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
+    raycaster.setFromCamera(ndc, camera)
+    let best = null
+    let bestD = Infinity
+    for (const part of focused.parts) {
+      const hit = raycaster.intersectObjects(part.meshes, false)[0]
+      if (hit && hit.distance < bestD) {
+        bestD = hit.distance
+        best = part
+      }
+    }
+    return best
+  }
+  ui.inspectBack.addEventListener('click', () => closePanel())
 
   // "Hide card": the story steps aside so you can just look. The view is yours to turn
   // (from where the close-up stands); things across the water still answer a tap.
@@ -280,6 +341,19 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       h.listButton.querySelector('.list-state').textContent = ' (read)'
     }
     ui.arabic.textContent = w.arabic ?? ''
+    // Glossary (shown only when that setting is on): how the name is said, and any Egyptian
+    // words in this story
+    const words = Object.entries(GLOSSARY).filter(([word]) => new RegExp('\\b' + word + '\\b').test(w.caption + ' ' + w.quote + ' ' + w.title))
+    ui.gloss.replaceChildren(
+      ...[w.said && [w.arabic, w.said], ...words].filter(Boolean).map(([term, meaning]) => {
+        const line = document.createElement('span')
+        const b = document.createElement('b')
+        b.textContent = term
+        if (term === w.arabic) b.lang = 'ar'
+        line.append(b, ' ', meaning)
+        return line
+      }),
+    )
     ui.progress.textContent = `${found.size} of ${hotspots.length}`
     ui.caption.textContent = w.caption
     ui.title.textContent = w.title
@@ -331,7 +405,10 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     }
     ui.panel.classList.remove('open')
     ui.leader.classList.remove('show')
-    document.body.classList.remove('panel-open')
+    document.body.classList.remove('panel-open', 'inspecting')
+    ui.inspect.classList.remove('open')
+    ui.inspect.hidden = true
+    hoveredPart = null
     setTimeout(() => (ui.panel.hidden = !ui.panel.classList.contains('open')), 450)
     const h = focused
     moveCamera(homePose, () => {
@@ -375,6 +452,13 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       setListOpen(false) // tapping the scene dismisses the list
       return
     }
+    if (focused?.isExtra) {
+      // Inside the radio's close-up: taps land on its knobs
+      if (tween) return
+      const part = pickPart(e)
+      if (part) pressPart(focused, part)
+      return
+    }
     if (focused && cardHidden) {
       // Card put aside: taps can still wake the cat, a felucca, the tower...
       const h = pick(e)
@@ -391,6 +475,11 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     else onTapEmpty?.(e) // the floor: walk there
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (focused?.isExtra && !tween && e.pointerType !== 'touch') {
+      hoveredPart = pickPart(e)
+      canvas.style.cursor = hoveredPart ? 'pointer' : ''
+      return
+    }
     if ((focused && !cardHidden) || tween || e.buttons || e.pointerType === 'touch') return
     const h = pick(e)
     setHover(focused && h && !h.isExtra ? null : h)
@@ -408,6 +497,10 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       return !!((focused && !cardHidden) || tween)
     },
     /** A story is open (card showing or not): no walking about */
+    /** What's in front of the camera right now (for describing the scene) */
+    get current() {
+      return focused ? { id: focused.id, isExtra: !!focused.isExtra, cardHidden } : null
+    },
     get reading() {
       return !!focused
     },
@@ -443,12 +536,17 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
       for (const h of [...hotspots, ...extras]) {
         // Unread worries breathe; hover blooms; the open one keeps a gentle glow
         let want = 0
-        if (!h.isExtra && !found.has(h.id) && !quiet) want = reduceMotion ? 0.45 : 0.28 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2.1 + h.phase))
-        if (h === focused) want = h.setGlow ? 0 : 0.2 // the view's glow would sit in front of the lens
+        if (!h.isExtra && !found.has(h.id) && !quiet) want = prefs.reduceMotion ? 0.45 : 0.28 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2.1 + h.phase))
+        if (h === focused) want = h.setGlow || h.isExtra ? 0 : 0.2 // the view's glow would sit in front of the lens
         if (h === hovered) want = 1.3
-        if (h === spot) want = 1.1 + (reduceMotion ? 0 : 0.35 * Math.sin(t * 4))
+        if (h === spot) want = 1.1 + (prefs.reduceMotion ? 0 : 0.35 * Math.sin(t * 4))
         h.hl.amount.value += (want - h.hl.amount.value) * k
         h.setGlow?.(h.hl.amount.value)
+        // Its controls: lit softly while you're up close, brighter under the pointer
+        for (const part of h.parts ?? []) {
+          const lit = h === focused && !tween ? (part === hoveredPart ? 1.4 : prefs.reduceMotion ? 0.4 : 0.3 + 0.2 * Math.sin(t * 2.4)) : 0
+          part.hl.amount.value += (lit - part.hl.amount.value) * k
+        }
       }
       if (whisperFor) {
         const p = screenPoint(whisperFor)

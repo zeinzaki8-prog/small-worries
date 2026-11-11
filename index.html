@@ -26,6 +26,8 @@
     </script>
   </head>
   <body>
+    <!-- The page's one heading, for screen readers and headings navigation (the scene is the visual title) -->
+    <h1 class="visually-hidden">Small Worries: an evening on a Cairo rooftop</h1>
     <canvas id="scene" aria-label="A rooftop in Cairo at night, looking over the Nile. A young man stands at the edge." role="img"></canvas>
 
     <div id="loader" role="status" aria-live="polite">
@@ -36,6 +38,7 @@
     <!-- Rooftop UI: tools on the left, progress on the right -->
     <div id="hud-tools" class="hud-side">
       <button id="help" class="ghost-button icon-button" aria-label="How it works">?</button>
+      <button id="a11y-open" class="ghost-button icon-button" aria-label="Accessibility settings" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="5.6" r="1.4" fill="currentColor"/><path d="M5.6 7.9l4.4 1 4.4-1M10 8.9v3.3M10 12.2l-2.3 3.6M10 12.2l2.3 3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="watch" class="ghost-button icon-button" aria-label="Just watch the roof (hides everything; tap or press any key to come back)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg></button>
       <button id="sound" class="ghost-button icon-button" aria-label="City sounds" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3L10.5 4v12L6 12.5H3z" fill="currentColor"/><path class="waves" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="mute" d="M13 7.5l5 5M18 7.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
     </div>
@@ -55,6 +58,7 @@
       <div class="radio-meta">
         <span class="radio-station">Radio el-Sateh</span>
         <span class="radio-title">Old Cairo songs · press play</span>
+        <span class="radio-about"></span>
       </div>
       <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span>
       <button id="radio-next" class="radio-btn" aria-label="Next song">
@@ -75,15 +79,85 @@
         <p class="panel-caption"></p>
         <blockquote class="panel-quote" id="panel-quote"></blockquote>
         <p class="card-sign">Youssef</p>
+        <p class="card-gloss"></p>
         <div class="card-actions">
           <button class="panel-close ghost-button">Back to the roof</button>
-          <button class="panel-hide ghost-button" aria-label="Hide the card and look around">Just look</button>
+          <button class="panel-hide ghost-button" aria-describedby="panel-hide-desc">Just look</button>
+          <span id="panel-hide-desc" class="visually-hidden">Hides the card so you can look around</span>
         </div>
       </div>
     </section>
     <button id="show-card" class="ghost-button" hidden>Show the card</button>
+    <!-- Close-up of something you operate (the radio): its controls as real buttons too -->
+    <div id="inspect" hidden role="group" aria-label="Radio controls">
+      <p class="inspect-hint" aria-live="polite"></p>
+      <div class="inspect-parts"></div>
+      <button class="inspect-back ghost-button">Back to the roof</button>
+    </div>
 
     <!-- First-visit guide (tour.js) -->
+    <!-- Look around without dragging (WCAG 2.5.7): hold to turn, or press for a step -->
+    <button id="turn-left" class="turn-btn ghost-button" aria-label="Look left">◀</button>
+    <button id="turn-right" class="turn-btn ghost-button" aria-label="Look right">▶</button>
+
+    <!-- Accessibility settings (a11y.js): every switch also follows the device's own settings -->
+    <div id="a11y" hidden role="dialog" aria-modal="true" aria-labelledby="a11y-title" aria-describedby="a11y-intro">
+      <div class="a11y-card">
+        <h2 id="a11y-title" class="a11y-title">Accessibility</h2>
+        <p id="a11y-intro" class="a11y-intro">Choose what helps. Your choices are saved in this browser.</p>
+        <fieldset class="a11y-group">
+          <legend>Motion</legend>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="pauseMotion" aria-labelledby="a11y-n-pauseMotion" aria-describedby="a11y-d-pauseMotion" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-pauseMotion">Pause motion</span><span class="a11y-desc" id="a11y-d-pauseMotion">Stops the birds, boats, traffic and lights moving.</span></span>
+          </label>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="reduceMotion" aria-labelledby="a11y-n-reduceMotion" aria-describedby="a11y-d-reduceMotion" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-reduceMotion">Reduce motion</span><span class="a11y-desc" id="a11y-d-reduceMotion">No camera glides, sway or animated text.</span></span>
+          </label>
+        </fieldset>
+        <fieldset class="a11y-group">
+          <legend>Moving around</legend>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="turnButtons" aria-labelledby="a11y-n-turnButtons" aria-describedby="a11y-d-turnButtons" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-turnButtons">Turn buttons</span><span class="a11y-desc" id="a11y-d-turnButtons">Arrows on screen to look around without dragging.</span></span>
+          </label>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="keyWalk" aria-labelledby="a11y-n-keyWalk" aria-describedby="a11y-d-keyWalk" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-keyWalk">Walk with W A S D</span><span class="a11y-desc" id="a11y-d-keyWalk">Single-letter keys. Turn off if they get in the way, for example with voice control.</span></span>
+          </label>
+        </fieldset>
+        <fieldset class="a11y-group">
+          <legend>Seeing</legend>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="largeText" aria-labelledby="a11y-n-largeText" aria-describedby="a11y-d-largeText" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-largeText">Larger text</span><span class="a11y-desc" id="a11y-d-largeText">Everything in the interface one size up.</span></span>
+          </label>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="highContrast" aria-labelledby="a11y-n-highContrast" aria-describedby="a11y-d-highContrast" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-highContrast">High contrast</span><span class="a11y-desc" id="a11y-d-highContrast">Solid backgrounds behind all text and controls.</span></span>
+          </label>
+          <fieldset class="a11y-choice">
+            <legend>Highlight colour <span class="a11y-desc">for things you haven’t read yet. Blue and white stay clear with colour blindness.</span></legend>
+            <label><input type="radio" name="highlight" value="warm" /> <span class="swatch warm"></span>Warm</label>
+            <label><input type="radio" name="highlight" value="blue" /> <span class="swatch blue"></span>Blue</label>
+            <label><input type="radio" name="highlight" value="white" /> <span class="swatch white"></span>White</label>
+          </fieldset>
+        </fieldset>
+        <fieldset class="a11y-group">
+          <legend>Reading</legend>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="glossary" aria-labelledby="a11y-n-glossary" aria-describedby="a11y-d-glossary" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-glossary">Explain Egyptian words</span><span class="a11y-desc" id="a11y-d-glossary">Adds a short glossary to each story card.</span></span>
+          </label>
+        </fieldset>
+        <div class="a11y-actions">
+          <button class="a11y-reset">Use my device settings</button>
+          <button class="a11y-close ghost-button">Done</button>
+        </div>
+      </div>
+    </div>
+
     <div id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
       <div class="tour-ring" aria-hidden="true"></div>
       <div class="tour-card">

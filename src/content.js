@@ -6,6 +6,22 @@
 const ORDER = ['envelope', 'phone', 'sketchbook', 'shirt', 'tea', 'pigeons', 'view']
 
 // What each thing is called on the roof, in Arabic (shown on its story card)
+// How each Arabic name is said, and the Egyptian words in the stories (the glossary, WCAG 3.1.3)
+const SAID = {
+  envelope: 'el-zarf, the envelope',
+  phone: 'el-mobile, the mobile phone',
+  sketchbook: 'korrasset el-rasm, the sketchbook',
+  shirt: 'el-amees, the shirt',
+  tea: 'el-shai, the tea',
+  pigeons: 'borg el-hamam, the pigeon tower',
+  view: 'el-manzar, the view',
+}
+export const GLOSSARY = {
+  Khalto: 'aunt (your mother’s sister)',
+  Gedo: 'grandpa',
+  shai: 'tea: black, strong and sweet, in a small glass',
+}
+
 const ARABIC = {
   envelope: 'الظرف',
   phone: 'الموبايل',
@@ -42,7 +58,7 @@ export async function loadWorries(url = 'content/worries.md') {
       .map((l) => l.replace(/^>\s?/, ''))
       .join(' ')
       .trim()
-    worries[id] = { id, index, title: heading[2].trim(), arabic: ARABIC[id], where: heading[3] ?? '', caption, quote }
+    worries[id] = { id, index, title: heading[2].trim(), arabic: ARABIC[id], said: SAID[id], where: heading[3] ?? '', caption, quote }
   })
 
   const unlock = md.match(/## Unlock moment[\s\S]*?\n>\s*\*?(.+?)\*?\s*\n/)?.[1]?.trim() ?? 'Look up.'

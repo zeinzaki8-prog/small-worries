@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { prefs } from '../../prefs.js'
 import { glow } from './toon.js'
 
 /*
@@ -115,7 +116,7 @@ function softSprite(color, size, opacity) {
 // The tower mostly wears violet; on a slow cycle it drifts through magenta and blue and back
 const PALETTE = ['#a24dff', '#c84bff', '#8f55ff', '#e04bd2', '#a24dff', '#6a6bff'].map((c) => new THREE.Color(c))
 
-export function createCairoTower({ reduceMotion = false, girth = 1.4 } = {}) {
+export function createCairoTower({ girth = 1.4 } = {}) {
   const g = new THREE.Group()
   g.name = 'Cairo Tower'
   const body = new THREE.Group()
@@ -217,7 +218,7 @@ export function createCairoTower({ reduceMotion = false, girth = 1.4 } = {}) {
     /** Current LED colour, for the water reflection */
     color: led,
     update(t) {
-      const p = (t * (reduceMotion ? 0.008 : 0.02)) % PALETTE.length
+      const p = (t * (prefs.reduceMotion ? 0.008 : 0.02)) % PALETTE.length
       const i = Math.floor(p)
       const k = THREE.MathUtils.smoothstep(p - i, 0.65, 1)
       led.copy(from.copy(PALETTE[i])).lerp(PALETTE[(i + 1) % PALETTE.length], k)
