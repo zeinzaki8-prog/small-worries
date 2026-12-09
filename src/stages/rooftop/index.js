@@ -364,6 +364,10 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
 
       // Phone-game controls: joystick, look pad, Run (touchPad.js)
       if (!debug) pad = createTouchPad({ controls })
+      // The pad sits just above the radio, whose height changes with the song text
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => document.body.style.setProperty('--radio-h', `${Math.ceil(ui.radio.offsetHeight)}px`)).observe(ui.radio)
+      }
 
       // Turn buttons (accessibility panel; on by default on touch screens): hold to keep
       // turning, or press with the keyboard for a step. No dragging needed (WCAG 2.5.7).
@@ -494,8 +498,10 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         ui.hudTools.classList.remove('show')
         ui.hud.inert = ui.hudTools.inert = true // invisible buttons mustn't take focus
         ui.radio.inert = true
-        const list = document.getElementById('worry-list')
-        if (list) list.inert = true
+        for (const id of ['worry-list', 'pad', 'turn-left', 'turn-right']) {
+          const el = document.getElementById(id)
+          if (el) el.inert = true
+        }
         hotspots.enabled = false
         pad?.reset() // let go of the joystick: the journey has the camera
         ui.rise.hidden = true
@@ -508,8 +514,10 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         ui.hudTools.classList.add('show')
         ui.hud.inert = ui.hudTools.inert = false
         ui.radio.inert = false
-        const list = document.getElementById('worry-list')
-        if (list) list.inert = false
+        for (const id of ['worry-list', 'pad', 'turn-left', 'turn-right']) {
+          const el = document.getElementById(id)
+          if (el) el.inert = false
+        }
         hotspots.enabled = true
         if (!timeline.locked && ui.hint.classList.contains('dismissed')) ui.rise.hidden = false
         // focus was on something that hid for the journey: give it a sensible home again

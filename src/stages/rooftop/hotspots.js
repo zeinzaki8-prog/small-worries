@@ -53,6 +53,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   const listOpen = () => ui.listNav.classList.contains('open')
   function setListOpen(open, moveFocus = false) {
     ui.listNav.classList.toggle('open', open)
+    document.body.classList.toggle('list-open', open) // the phone pad steps aside for the sheet
     ui.listToggle.setAttribute('aria-expanded', String(open))
     if (open && moveFocus) ui.list.querySelector('button')?.focus({ preventScroll: true })
   }
@@ -63,6 +64,9 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     fn()
   }
   ui.total.textContent = hotspots.length
+  // The counter's string of lights: one bulb per worry, lit as each is read
+  const bulbs = document.querySelector('.hud-count .bulbs')
+  bulbs?.replaceChildren(...hotspots.map(() => document.createElement('i')))
 
   const raycaster = new THREE.Raycaster()
   const ndc = new THREE.Vector2()
@@ -339,6 +343,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     if (!found.has(h.id)) {
       found.add(h.id)
       ui.count.textContent = found.size
+      bulbs?.children[found.size - 1]?.classList.add('lit')
       h.listButton.dataset.found = ''
       h.listButton.querySelector('.list-state').textContent = ' (read)'
     }

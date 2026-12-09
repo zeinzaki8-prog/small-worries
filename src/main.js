@@ -74,13 +74,41 @@ async function boot() {
   loader.done()
   document.body.classList.add('ready')
 
+  // Phones held upright see a "turn sideways" screen. "Stay upright anyway" lets it go for
+  // this visit (WCAG 1.3.4: portrait stays possible, for phones mounted in place).
+  const rotate = document.getElementById('rotate')
+  const upright = matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 600px)')
+  let stayUpright = false
+  try {
+    stayUpright = sessionStorage.getItem('small-worries:upright') === '1'
+  } catch {
+    /* private mode */
+  }
+  const checkOrientation = () => {
+    const show = upright.matches && !stayUpright
+    if (show === !rotate.hidden) return
+    rotate.hidden = !show
+    document.body.classList.toggle('rotate-ask', show)
+    if (show) rotate.querySelector('button').focus({ preventScroll: true })
+  }
+  rotate.querySelector('button').addEventListener('click', () => {
+    stayUpright = true
+    try {
+      sessionStorage.setItem('small-worries:upright', '1')
+    } catch {
+      /* fine: just this page view */
+    }
+    checkOrientation()
+  })
+  upright.addEventListener('change', checkOrientation)
+  checkOrientation()
+
   // The city's sound: off until the speaker button turns it on. If it was on last visit, it
   // comes back with the first touch, click or key (browsers need a gesture for sound).
   const ambience = createAmbience()
   const soundBtn = document.getElementById('sound')
   ambience.onChange((on) => {
-    soundBtn.setAttribute('aria-pressed', String(on))
-    soundBtn.setAttribute('aria-label', on ? 'Mute the city' : 'Hear the city')
+    soundBtn.setAttribute('aria-pressed', String(on)) // one name, "City sounds"; pressed says on/off
   })
   soundBtn.addEventListener('click', () => ambience.toggle())
   const firstGesture = (e) => {

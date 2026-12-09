@@ -26,13 +26,13 @@ const STEPS = [
     gesture: true,
     kicker: '2 · Look, walk',
     title: 'Look around. Walk about.',
-    body: '<span class="for-pointer">Drag to turn your head; click the floor (or use W A S D) to walk, and hold Shift or double-click to run.</span><span class="for-touch">Use the joystick to walk (push it all the way to run) and drag anywhere else to look; or tap the floor to walk there, double-tap to run.</span> Some worries are behind you, and the cat, the pigeons, even the tower across the river answer if you touch them.<span class="for-pointer"> At the wall, drag down (or hold F) to lean over it and see the street below.</span><span class="for-touch"> At the wall, press ▼ to lean over it and see the street below.</span>',
+    body: '<span class="for-pointer">Drag to turn your head; click the floor (or use W A S D) to walk, and hold Shift or double-click to run.</span><span class="for-touch"><span class="if-pad">Walk with the joystick (push it all the way, or tap the runner, to run) and drag anywhere else to look; or tap the floor to walk there, double-tap to run.</span><span class="if-nopad">Drag to look around; tap the floor to walk there, double-tap to run.</span></span> Some worries are behind you, and the cat, the pigeons, even the tower across the river answer if you touch them.<span class="for-pointer"> At the wall, drag upward (or hold F) to lean over it and see the street below.</span><span class="for-touch"> At the wall, drag upward to lean over it and see the street below.</span>',
   },
   {
     target: { el: '.hud-count' },
     kicker: '3 · Read five',
     title: 'Five of seven, then look up.',
-    body: 'Your count is here. After five, the night opens up and you can rise above the city. <strong>Skip</strong> jumps straight there.',
+    body: 'A light comes on here for every worry you read. After five, the night opens up and you can rise above the city. <strong>Skip</strong> goes straight there.',
   },
   {
     target: { el: '#list-toggle' },
@@ -44,7 +44,7 @@ const STEPS = [
     target: { el: '#hud-tools' },
     kicker: 'Just watch, just listen',
     title: 'Or do nothing at all.',
-    body: 'The eye hides everything and lets the night play on its own. The speaker turns the city’s sounds on or off. The person in a circle opens <strong>accessibility settings</strong>: pause motion, larger text, turn buttons, highlight colour and more.',
+    body: 'The eye hides everything and lets the night play on its own. The speaker turns the city’s sounds on or off; it lights up while they play. The person in a circle opens <strong>accessibility settings</strong>: pause motion, larger text, on-screen controls, highlight colour and more.',
   },
   {
     target: { el: '#radio' },

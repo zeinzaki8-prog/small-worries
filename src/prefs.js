@@ -8,8 +8,8 @@
  *
  *   pauseMotion   a11y-still     the scene stops moving (WCAG 2.2.2 Pause, Stop, Hide)
  *   reduceMotion  a11y-calm      no camera glides, sway, bob or word-by-word text (2.3.3)
- *   turnButtons   a11y-turn      on-screen ◀ ▶ to look around without dragging (2.5.7)
- *   touchControls a11y-pad       phone-game controls: joystick to walk, look pad, Run (2.5.7)
+ *   turnButtons   a11y-turn      on-screen arrows to look around without dragging (2.5.7)
+ *   touchControls a11y-pad       phone-game controls: joystick to walk, Run button; drag to look
  *   keyWalk       (none)         W A S D walking; can be switched off (2.1.4)
  *   largeText     a11y-large     everything in the interface a size up (1.4.4)
  *   highContrast  a11y-contrast  solid backgrounds, brighter borders and text (1.4.6)
@@ -24,7 +24,7 @@ function deviceDefaults() {
   return {
     pauseMotion: false,
     reduceMotion: media('(prefers-reduced-motion: reduce)'),
-    turnButtons: media('(pointer: coarse)'),
+    turnButtons: false, // on phones you drag to look, like a game; this is the no-drag option
     touchControls: media('(pointer: coarse)'),
     keyWalk: true,
     largeText: false,

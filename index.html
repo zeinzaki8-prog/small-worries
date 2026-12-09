@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&family=Reem+Kufi:wght@700&family=Aref+Ruqaa:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Readex+Pro:wght@300;400;500&family=Reem+Kufi:wght@700&family=Aref+Ruqaa:wght@700&display=swap"
       rel="stylesheet"
     />
     <!-- Relative paths everywhere, so the site works from any folder (e.g. GitHub Pages) -->
@@ -36,17 +36,18 @@
     </div>
 
     <!-- Rooftop UI: tools on the left, progress on the right -->
-    <div id="hud-tools" class="hud-side">
-      <button id="help" class="ghost-button icon-button" aria-label="How it works">?</button>
+    <div id="hud-tools" class="hud-side" role="group" aria-label="Roof tools">
+      <button id="help" class="ghost-button icon-button" aria-label="How it works"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7.7 7.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.9-1.1 1.6v.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="10" cy="14.4" r="1" fill="currentColor"/></svg></button>
       <button id="a11y-open" class="ghost-button icon-button" aria-label="Accessibility settings" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="5.6" r="1.4" fill="currentColor"/><path d="M5.6 7.9l4.4 1 4.4-1M10 8.9v3.3M10 12.2l-2.3 3.6M10 12.2l2.3 3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="watch" class="ghost-button icon-button" aria-label="Just watch the roof (hides everything; tap or press any key to come back)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg></button>
       <button id="sound" class="ghost-button icon-button" aria-label="City sounds" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3L10.5 4v12L6 12.5H3z" fill="currentColor"/><path class="waves" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="mute" d="M13 7.5l5 5M18 7.5l-5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
     </div>
     <div id="hud">
-      <p class="hud-count" aria-live="polite"><span id="found-count">0</span> / <span id="found-total">7</span></p>
-      <button id="rise" class="ghost-button" hidden>Look up ↑</button>
+      <!-- A string of lights, one bulb per worry: lit as each is read (bulbs added in hotspots.js) -->
+      <p class="hud-count" aria-live="polite"><span class="bulbs" aria-hidden="true"></span><span class="count-text"><span id="found-count">0</span> of <span id="found-total">7</span><span class="visually-hidden"> worries read</span></span></p>
+      <button id="rise" class="ghost-button lit" hidden>Look up ↑</button>
       <button id="list-toggle" class="ghost-button" aria-expanded="false" aria-controls="worry-list">List</button>
-      <button id="skip" class="ghost-button">Skip</button>
+      <button id="skip" class="ghost-button" aria-label="Skip to the sky">Skip<span class="wide-only">&nbsp;to the sky</span></button>
     </div>
 
     <!-- Radio el-Sateh: public-domain songs by Cairo's first recording stars, c. 1910 (Great 78 Project) -->
@@ -97,20 +98,32 @@
 
     <!-- First-visit guide (tour.js) -->
     <!-- Look around without dragging (WCAG 2.5.7): hold to turn, or press for a step -->
-    <button id="turn-left" class="turn-btn ghost-button" aria-label="Look left">◀</button>
-    <button id="turn-right" class="turn-btn ghost-button" aria-label="Look right">▶</button>
+    <button id="turn-left" class="turn-btn ghost-button" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+    <button id="turn-right" class="turn-btn ghost-button" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
     <!-- Phone-game controls (accessibility panel: On-screen controls). The joystick is
          pointer-only and hidden from assistive tech: tapping the floor, the keyboard and the
          look buttons do everything it does. -->
     <div id="pad">
       <div id="stick" aria-hidden="true"><span class="knob"></span></div>
-      <div id="look-pad" role="group" aria-label="Look and run">
-        <button id="look-up" class="pad-btn ghost-button" aria-label="Look up">▲</button>
-        <button id="look-left" class="pad-btn ghost-button" aria-label="Look left">◀</button>
-        <button id="run-toggle" class="pad-btn ghost-button" aria-pressed="false">Run</button>
-        <button id="look-right" class="pad-btn ghost-button" aria-label="Look right">▶</button>
-        <button id="look-down" class="pad-btn ghost-button" aria-label="Look down">▼</button>
+      <!-- Run: a thumb button, like a phone game. Lit while running. -->
+      <button id="run-toggle" class="ghost-button" aria-pressed="false" aria-label="Run"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.2" cy="4.4" r="2.1" fill="currentColor"/><path d="M13.2 8.2L11 14.2M7.8 10.8l2.7-2.6h2.7l2.5 3.1 3.1.5M11 14.2l3.6 2.5-1 4.6M11 14.2l-2.6 3.4H4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <!-- Looking is a drag anywhere on the scene. These arrows are the no-drag way (2.5.7):
+           they show only with the "Turn buttons" setting. -->
+      <div id="look-pad" role="group" aria-label="Look without dragging">
+        <button id="look-up" class="pad-btn ghost-button" aria-label="Tilt view up"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 12.5L10 7l5.5 5.5"/></svg></button>
+        <button id="look-left" class="pad-btn ghost-button" aria-label="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+        <button id="look-right" class="pad-btn ghost-button" aria-label="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+        <button id="look-down" class="pad-btn ghost-button" aria-label="Tilt view down"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7.5L10 13l5.5-5.5"/></svg></button>
       </div>
+    </div>
+
+    <!-- Phones held upright: the roof is wide, so ask for the phone on its side (main.js).
+         "Stay upright" keeps portrait possible for anyone whose phone is fixed in place (1.3.4). -->
+    <div id="rotate" hidden role="dialog" aria-modal="true" aria-labelledby="rotate-title" aria-describedby="rotate-body">
+      <svg class="rotate-phone" viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="3.5"/><path d="M22 37h4"/></svg>
+      <h2 id="rotate-title" class="rotate-title">Turn your phone on its side</h2>
+      <p id="rotate-body" class="rotate-body">The roof is wide. Hold your phone sideways to see the river, the tower and the whole night.</p>
+      <button class="rotate-stay">Stay upright anyway</button>
     </div>
 
     <!-- Accessibility settings (a11y.js): every switch also follows the device's own settings -->
@@ -133,11 +146,11 @@
           <legend>Moving around</legend>
           <label class="a11y-row">
             <input type="checkbox" role="switch" data-pref="turnButtons" aria-labelledby="a11y-n-turnButtons" aria-describedby="a11y-d-turnButtons" />
-            <span class="a11y-text"><span class="a11y-name" id="a11y-n-turnButtons">Turn buttons</span><span class="a11y-desc" id="a11y-d-turnButtons">Arrows on screen to look around without dragging.</span></span>
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-turnButtons">Turn buttons</span><span class="a11y-desc" id="a11y-d-turnButtons">Arrows on screen to look around and lean over the wall without dragging.</span></span>
           </label>
           <label class="a11y-row">
             <input type="checkbox" role="switch" data-pref="touchControls" aria-labelledby="a11y-n-touchControls" aria-describedby="a11y-d-touchControls" />
-            <span class="a11y-text"><span class="a11y-name" id="a11y-n-touchControls">On-screen controls</span><span class="a11y-desc" id="a11y-d-touchControls">A joystick to walk (push it all the way to run), buttons to look and to run.</span></span>
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-touchControls">On-screen controls</span><span class="a11y-desc" id="a11y-d-touchControls">A joystick to walk (push it all the way to run) and a run button. Drag anywhere else to look.</span></span>
           </label>
           <label class="a11y-row">
             <input type="checkbox" role="switch" data-pref="keyWalk" aria-labelledby="a11y-n-keyWalk" aria-describedby="a11y-d-keyWalk" />
@@ -170,7 +183,7 @@
         </fieldset>
         <div class="a11y-actions">
           <button class="a11y-reset">Use my device settings</button>
-          <button class="a11y-close ghost-button">Done</button>
+          <button class="a11y-close ghost-button lit">Done</button>
         </div>
       </div>
     </div>
@@ -186,7 +199,7 @@
           <span class="tour-dots" aria-hidden="true"></span>
           <button class="tour-skip">Skip intro</button>
           <button class="tour-back ghost-button">Back</button>
-          <button class="tour-next ghost-button">Next</button>
+          <button class="tour-next ghost-button lit">Next</button>
         </div>
       </div>
     </div>
@@ -194,7 +207,7 @@
     <div id="hint" aria-live="polite">
       <p class="hint-line"></p>
       <div class="hint-actions">
-        <button id="hint-rise" class="ghost-button">Look up</button>
+        <button id="hint-rise" class="ghost-button lit">Look up</button>
         <button id="hint-stay" class="ghost-button">Stay a while</button>
       </div>
       <p class="hint-scroll"><span class="for-pointer">or scroll</span><span class="for-touch">or swipe up</span><span class="hint-cue" aria-hidden="true"></span></p>

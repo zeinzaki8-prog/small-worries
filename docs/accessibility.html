@@ -304,7 +304,7 @@
           <h3>A setting in the panel</h3>
           <ul>
             <li>Pause motion, reduce motion</li>
-            <li>Turn buttons, on-screen controls (joystick and look pad), keyboard walking on or off</li>
+            <li>Turn buttons, on-screen controls (joystick and Run), keyboard walking on or off</li>
             <li>Larger text, high contrast</li>
             <li>Highlight colour, a glossary</li>
           </ul>
@@ -322,8 +322,8 @@
       </ul>
       <h3>Walking, running and phone controls</h3>
       <ul class="decisions">
-        <li><b>Every way of moving has a no-drag twin.</b><span>On touch screens the On-screen controls setting adds a phone-game joystick (push it to the rim to run) and a look pad (▲ ◀ ▶ ▼ and Run). The joystick needs a drag, so nothing depends on it: tapping the floor walks there, the look buttons look without dragging, and Run is a toggle that also turns a tap-to-walk into a run (2.5.7).</span></li>
-        <li><b>The joystick is hidden from assistive technology.</b><span>It only duplicates things that already have names and keyboard equivalents (W A S D, R / F, the List), so announcing it would add noise, not access. The look pad and Run are real buttons with names; Run reports whether it is on (4.1.2).</span></li>
+        <li><b>Every way of moving has a no-drag twin.</b><span>On touch screens the On-screen controls setting adds a phone-game joystick (push it to the rim to run) and a Run button; you look by dragging anywhere on the scene, as in a game. Dragging is never the only way: tapping the floor walks there, Run is a toggle that also turns a tap-to-walk into a run, and the Turn buttons setting adds arrows to turn, tilt and lean without dragging (2.5.7).</span></li>
+        <li><b>The joystick is hidden from assistive technology.</b><span>It only duplicates things that already have names and keyboard equivalents (W A S D, R / F, the List), so announcing it would add noise, not access. Run and the look arrows are real buttons with names; Run reports whether it is on (4.1.2).</span></li>
         <li><b>Big enough for thumbs, small enough for small phones.</b><span>The pad’s buttons are 52 px (46 px on screens under 360 px wide) (2.5.5, 2.5.8). At 320 px wide the joystick and pad still leave a 24 px gap and the page never scrolls sideways (1.4.10).</span></li>
         <li><b>Keys that can be switched off.</b><span>Shift runs. R and F look up and down (and lean you over the wall to see the street below). Like W A S D, the single-letter keys follow the “Walk with W A S D” switch, for voice-control users (2.1.4).</span></li>
       </ul>
@@ -389,8 +389,8 @@
           <tbody>
             <tr><th scope="row">Pause motion</th><td>Never by default</td><td><a href="#sc-2-2-2">2.2.2</a> A</td><td>Freezes birds, boats, traffic, planes, lights and interface animations. Your own looking and walking still respond.</td></tr>
             <tr><th scope="row">Reduce motion</th><td>The device asks for reduced motion</td><td><a href="#sc-2-3-3">2.3.3</a> AAA</td><td>No camera glides, breathing sway, walking bob or word-by-word text.</td></tr>
-            <tr><th scope="row">Turn buttons</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>◀ ▶ at the screen edges: hold to keep turning, press with a keyboard for a step. (Hidden while On-screen controls is on: the look pad does the same.)</td></tr>
-            <tr><th scope="row">On-screen controls</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>A joystick to walk (push it to the rim to run), and a look pad: ▲ ◀ ▶ ▼ to look (hold, or one step per key press) and a Run toggle.</td></tr>
+            <tr><th scope="row">Turn buttons</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>Off by default (on phones you drag to look). Arrows at the screen edges: hold to keep turning, press with a keyboard for a step. With On-screen controls on, they become a set of four beside Run: turn, tilt, and lean over the wall.</td></tr>
+            <tr><th scope="row">On-screen controls</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>A joystick to walk (push it to the rim to run) and a round Run button, lit while running. Drag anywhere else to look.</td></tr>
             <tr><th scope="row">Walk with W A S D</th><td>On</td><td><a href="#sc-2-1-4">2.1.4</a> A</td><td>W A S D to walk and R / F to look up and down. Can be switched off for voice control; the arrow keys keep working.</td></tr>
             <tr><th scope="row">Larger text</th><td>Never by default</td><td><a href="#sc-1-4-4">1.4.4</a> AA</td><td>The whole interface one size up.</td></tr>
             <tr><th scope="row">High contrast</th><td>The device asks for more contrast</td><td><a href="#sc-1-4-6">1.4.6</a> AAA</td><td>Solid black behind every text and control, white borders, thicker focus rings.</td></tr>
@@ -514,7 +514,7 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/orientation" class="sc-link"><span class="sc-id">1.3.4</span> Orientation</a></th>
                 <td><span class="lvl lvl-AA">AA</span></td>
                 <td><span class="st st-met">Met</span></td>
-                <td>Works in portrait and landscape, with layouts for both.</td>
+                <td>Phones held upright are asked to turn sideways, because the roof is wide. The screen has a “Stay upright anyway” button, so portrait stays fully usable for anyone whose phone is mounted in place, and both layouts are built.<span class="why"><b>Why:</b> 1.3.4 allows asking for landscape, not locking to it.</span></td>
               </tr>
               <tr id="sc-1-3-5" data-level="AA" data-status="na">
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose" class="sc-link"><span class="sc-id">1.3.5</span> Identify Input Purpose</a></th>
@@ -586,7 +586,7 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow" class="sc-link"><span class="sc-id">1.4.10</span> Reflow</a></th>
                 <td><span class="lvl lvl-AA">AA</span></td>
                 <td><span class="st st-fixed">Fixed</span></td>
-                <td>Tested at 320 px wide: no sideways scrolling, nothing overlapping; the tools stack into a column. The radio title used to be cut off with “…” and now wraps. The on-screen joystick and look pad shrink a little on narrow phones and keep a 24 px gap at 320 px.</td>
+                <td>Tested at 320 px wide: no sideways scrolling, nothing overlapping; the tools stack into a column. The radio title used to be cut off with “…” and now wraps. The on-screen joystick shrinks a little on narrow phones and keeps clear of Run at 320 px; the counter keeps its lights and moves its words to screen readers only.</td>
               </tr>
               <tr id="sc-1-4-11" data-level="AA" data-status="fixed">
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast" class="sc-link"><span class="sc-id">1.4.11</span> Non-text Contrast</a></th>
@@ -771,7 +771,7 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance" class="sc-link"><span class="sc-id">2.4.13</span> Focus Appearance</a> <span class="new">new in 2.2</span></th>
                 <td><span class="lvl lvl-AAA">AAA</span></td>
                 <td><span class="st st-test">To test</span></td>
-                <td>New in 2.2. The 2 px ring probably passes; to be confirmed with a contrast check of the ring against both its neighbours.</td>
+                <td>New in 2.2. The ring is 2 px of lamp amber, 3 px clear of the control, on a 7 px band of night. Measured worst case (pure white light behind): ring against its band 10.3:1, against a control 9.1:1. Its size against the 2.4.13 area rule is still to be confirmed.</td>
               </tr>
               <tr id="sc-2-5-1" data-level="A" data-status="met">
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures" class="sc-link"><span class="sc-id">2.5.1</span> Pointer Gestures</a></th>
@@ -801,7 +801,7 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced" class="sc-link"><span class="sc-id">2.5.5</span> Target Size (Enhanced)</a></th>
                 <td><span class="lvl lvl-AAA">AAA</span></td>
                 <td><span class="st st-fixed">Fixed</span></td>
-                <td>Every button is at least 44 × 44 px; the List rows went from 40 to 44 px; the turn buttons and the look pad are 52 px (46 px on phones narrower than 360 px).</td>
+                <td>Every button is at least 44 × 44 px; the List rows went from 40 to 44 px; the turn buttons are 52 px, Run is 68 px, the look arrows 48 px (46 px on phones narrower than 360 px), and the radio’s buttons are 44 px on every screen.</td>
               </tr>
               <tr id="sc-2-5-6" data-level="AAA" data-status="met">
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms" class="sc-link"><span class="sc-id">2.5.6</span> Concurrent Input Mechanisms</a></th>
@@ -813,7 +813,7 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements" class="sc-link"><span class="sc-id">2.5.7</span> Dragging Movements</a> <span class="new">new in 2.2</span></th>
                 <td><span class="lvl lvl-AA">AA</span></td>
                 <td><span class="st st-setting">Setting</span></td>
-                <td>New in 2.2. Turn buttons (◀ ▶) look around without dragging: hold to keep turning, or press for a step. On touch screens the On-screen controls add a joystick, which needs a drag, so everything it does has a no-drag twin: tap the floor to walk, the look pad to look, the Run toggle to run.<span class="why"><b>Why:</b> Looking around and walking needed a drag, which is hard or impossible for some people with motor impairments.</span></td>
+                <td>New in 2.2. Turn buttons (◀ ▶) look around without dragging: hold to keep turning, or press for a step. On touch screens the On-screen controls add a joystick, which needs a drag, so everything it does has a no-drag twin: tap the floor to walk, the Run toggle to run, and the Turn buttons setting to look without dragging.<span class="why"><b>Why:</b> Looking around and walking needed a drag, which is hard or impossible for some people with motor impairments.</span></td>
               </tr>
               <tr id="sc-2-5-8" data-level="AA" data-status="met">
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum" class="sc-link"><span class="sc-id">2.5.8</span> Target Size (Minimum)</a> <span class="new">new in 2.2</span></th>
@@ -1005,7 +1005,7 @@
             <li><span class="mark pass" aria-hidden="true">✓</span><span>Journey with Reduce motion: the camera never moved; the roof faded to cloud and orbit faded in.</span></li>
             <li><span class="mark pass" aria-hidden="true">✓</span><span>Journey up and back: clicks on the scene during the flight were ignored, the radio and List were inert, and focus came back to a visible button on landing.</span></li>
             <li><span class="mark pass" aria-hidden="true">✓</span><span>The Look up glide stops where it is when you scroll.</span></li>
-            <li><span class="mark pass" aria-hidden="true">✓</span><span>On-screen controls at 375 and 320 px wide: no overlap, no sideways scrolling; the joystick walks, ▼ looks down, Run reports its state.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>On-screen controls at 375 and 320 px wide and at 740 × 360 sideways: no overlap, no sideways scrolling; a touch drag looks on both axes; Run lights up and reports its state; the pad steps aside for the guide, the List, story cards, the radio close-up, watch mode and the flight.</span></li>
             <li><span class="mark pass" aria-hidden="true">✓</span><span>Keyboard: Shift runs (2.1 → 4.6 m/s), R / F look up and down.</span></li>
           </ul>
         </div>
@@ -1017,7 +1017,7 @@
             <li><span class="mark" aria-hidden="true">○</span><span>Text spacing bookmarklet (1.4.12).</span></li>
             <li><span class="mark" aria-hidden="true">○</span><span>Focus never hidden behind the radio bar (2.4.11, 2.4.12).</span></li>
             <li><span class="mark" aria-hidden="true">○</span><span>Focus ring contrast against both neighbours (2.4.13).</span></li>
-            <li><span class="mark" aria-hidden="true">○</span><span>The joystick, look pad and turn buttons on a real phone, two-thumbed, and with VoiceOver on.</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>The joystick, Run, the drag to look and the turn buttons on a real phone, two-thumbed, and with VoiceOver on.</span></li>
             <li><span class="mark" aria-hidden="true">○</span><span>Safari and Firefox.</span></li>
           </ul>
         </div>

@@ -1,11 +1,62 @@
+/* =========================================================================================
+   Small Worries: interface
+   Direction (PLAN.md): night, navy-violet sky, warm practical lights, cool moonlight.
+   The interface borrows the roof's string lights: plates of night ink, moonlit text, and one
+   warm accent that only ever means "lit" (read, on, the next step). Dial: ENERGY 1 /
+   RHYTHM 2 / MOTION 2.
+   ========================================================================================= */
 :root {
+  /* why: the night behind the city, a touch of violet so plates sit in the sky, not on it */
   --space: #02030a;
-  --text: #e8edf7;
-  --muted: rgba(232, 237, 247, 0.55);
+  --plate: rgb(12 11 24 / 0.88);
+  --plate-solid: #0c0b18;
+  --plate-hover: rgb(30 28 50 / 0.94);
+  /* why: moonlight, not paper white; 8:1+ on a plate even over the brightest city glow */
+  --text: #ece9f2;
+  --text-2: rgb(236 233 242 / 0.78);
+  --line: rgb(236 233 242 / 0.16);
+  --line-2: rgb(236 233 242 / 0.42);
+  /* why: the colour of the string lights on the roof; the only accent, and it means "lit" */
+  --lamp: #ffc27d;
+  --lamp-hover: #ffd29e;
+  --lamp-ink: #1b1208;
+  --lamp-soft: rgb(255 194 125 / 0.16);
+  --lamp-line: rgb(255 194 125 / 0.32);
+  /* why: two radii. Small for things you press, larger for things you read. Round is kept
+     for physical controls only (the radio knob, the thumbstick). */
+  --r-s: 8px;
+  --r-m: 14px;
+  /* why: things arrive fast and settle softly; nothing bounces */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --t-fast: 160ms;
+  --t: 240ms;
+  --t-slow: 480ms;
+  /* why: Readex Pro draws Latin and Arabic in one design, wide and open at small sizes, so
+     labels over a busy scene stay readable. Cormorant is Youssef's voice: titles, quotes,
+     whispers. Reem Kufi is the Arabic of the street signs. */
+  --ui: 'Readex Pro', system-ui, sans-serif;
+  --voice: 'Cormorant Garamond', Georgia, serif;
+  --kufi: 'Reem Kufi', 'Noto Kufi Arabic', sans-serif;
+  /* distance from the screen edges, clear of notches */
+  --edge-t: max(20px, env(safe-area-inset-top));
+  --edge-r: max(20px, env(safe-area-inset-right));
+  --edge-b: max(20px, env(safe-area-inset-bottom));
+  --edge-l: max(20px, env(safe-area-inset-left));
+}
+@media (max-width: 600px) {
+  :root {
+    --edge-t: max(14px, env(safe-area-inset-top));
+    --edge-r: max(14px, env(safe-area-inset-right));
+    --edge-b: max(14px, env(safe-area-inset-bottom));
+    --edge-l: max(14px, env(safe-area-inset-left));
+  }
 }
 
 * {
   box-sizing: border-box;
+}
+[hidden] {
+  display: none !important; /* a component's own display never brings a hidden one back */
 }
 
 html,
@@ -17,21 +68,23 @@ body,
   overflow: hidden;
   background: var(--space);
   color: var(--text);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--ui);
 }
-
 canvas {
   display: block;
 }
+button {
+  font-family: inherit;
+}
 
-/* --- Touch ----------------------------------------------------------------------- */
+/* --- Touch ------------------------------------------------------------------------------ */
 html,
 body {
   overscroll-behavior: none; /* no pull-to-refresh / rubber-band behind the scene */
   -webkit-tap-highlight-color: transparent;
 }
-/* The scene owns every gesture on it: no browser pan, pinch-zoom or double-tap zoom,
-   and a long press doesn't select or open a callout */
+/* The scene owns every gesture on it: no browser pan, pinch-zoom or double-tap zoom, and a
+   long press doesn't select or open a callout */
 #scene {
   touch-action: none;
   -webkit-user-select: none;
@@ -54,53 +107,18 @@ a {
     display: inline;
   }
 }
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 14vh;
+/* Copy for whether the on-screen controls are on */
+.if-pad {
+  display: none;
+}
+body.a11y-pad .if-pad {
+  display: inline;
+}
+body.a11y-pad .if-nopad {
+  display: none;
 }
 
-.closing-line {
-  font-family: 'Cormorant Garamond', serif;
-  font-weight: 300;
-  font-style: italic;
-  font-size: clamp(1.4rem, 3vw, 2.4rem);
-  letter-spacing: 0.02em;
-  text-align: center;
-  max-width: 22ch;
-  line-height: 1.3;
-  opacity: 0;
-  animation: fade-in 4s ease 1.5s forwards;
-}
-
-.closing-line small {
-  display: block;
-  margin-top: 1.2rem;
-  font-family: 'Inter', sans-serif;
-  font-style: normal;
-  font-size: 0.75rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-@keyframes fade-in {
-  to {
-    opacity: 1;
-  }
-}
-
-body.a11y-calm .closing-line {
-  animation: none;
-  opacity: 1;
-}
-
-/* Fade the scene in once shaders and textures are warmed up (no pop, no hitch) */
+/* --- Scene fade-in ------------------------------------------------------------------------ */
 #scene {
   opacity: 0;
   transition: opacity 1.6s ease;
@@ -108,90 +126,253 @@ body.a11y-calm .closing-line {
 body.ready #scene {
   opacity: 1;
 }
-.closing-line {
-  animation-play-state: paused;
+
+/* =========================================================================================
+   Buttons
+   ========================================================================================= */
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: 500 0.875rem/1 var(--ui);
+  letter-spacing: 0.01em;
+  color: var(--text);
+  background: var(--plate);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    color var(--t) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
-body.ready .closing-line {
-  animation-play-state: running;
+@media (hover: hover) {
+  .ghost-button:hover {
+    background: var(--plate-hover);
+    border-color: rgb(236 233 242 / 0.75);
+  }
 }
-/* The orbit line belongs to the orbit only */
-body:not([data-story='orbit']) .overlay {
-  display: none;
+.ghost-button:active {
+  transform: scale(0.97); /* the press registers, even before anything else answers */
+}
+.ghost-button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+/* The next step, and anything switched on: lit like a bulb */
+.ghost-button.lit,
+.ghost-button[aria-pressed='true'] {
+  color: var(--lamp-ink);
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+@media (hover: hover) {
+  .ghost-button.lit:hover,
+  .ghost-button[aria-pressed='true']:hover {
+    background: var(--lamp-hover);
+    border-color: var(--lamp-hover);
+  }
+}
+/* Something you've opened: a warm edge, not a full light */
+.ghost-button[aria-expanded='true'] {
+  border-color: var(--lamp);
+  background: var(--plate-hover);
+}
+/* One focus ring everywhere: the lamp colour, 3px clear of the control, on a band of night
+   so it keeps 9:1 even over the brightest city light behind it (2.4.11, 1.4.11) */
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgb(12 11 24 / 0.92);
+}
+.icon-button {
+  width: 44px;
+  padding: 0;
+}
+/* Chevrons (turn, tilt): drawn, so they look the same on every device */
+.turn-btn svg path,
+.pad-btn svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Quiet text buttons (skip the guide, reset settings) */
+.tour-skip,
+.a11y-reset {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  font: 400 0.84rem var(--ui);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color var(--t) var(--ease);
+}
+.tour-skip:hover,
+.a11y-reset:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
 }
 
-/* --- Rooftop UI -------------------------------------------------------------------- */
-.ghost-button {
-  font: 400 0.72rem/1 'Inter', sans-serif;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  /* Text 7:1+ and a dark fill that holds against bright parts of the scene (WCAG 1.4.3,
-     1.4.11); the border reads 4.7:1 on the night sky */
-  color: rgba(232, 237, 247, 0.8);
-  background: rgba(8, 8, 18, 0.62);
-  border: 1px solid rgba(232, 237, 247, 0.5);
-  border-radius: 999px;
-  padding: 0.7em 1.3em;
-  min-height: 44px;
-  cursor: pointer;
-  transition: color 0.3s, border-color 0.3s;
+/* =========================================================================================
+   Roof tools (top left) and progress (top right)
+   ========================================================================================= */
+/* Four tools, one plate: they belong together, so they read as one object */
+#hud-tools {
+  position: fixed;
+  top: var(--edge-t);
+  left: var(--edge-l);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
 }
-.ghost-button:hover,
-.ghost-button:focus-visible {
-  color: var(--text);
-  border-color: rgba(232, 237, 247, 0.6);
+#hud-tools.show {
+  opacity: 1;
+  pointer-events: auto;
 }
-.ghost-button:focus-visible,
-.radio-btn:focus-visible,
-.radio-credit:focus-visible {
-  outline: 2px solid rgba(255, 214, 170, 0.9);
-  outline-offset: 3px;
+#hud-tools .ghost-button {
+  background: transparent;
+  border-color: transparent;
+  border-radius: calc(var(--r-m) - 4px);
+  color: var(--text-2);
 }
-.ghost-button[aria-expanded='true'] {
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
+@media (hover: hover) {
+  #hud-tools .ghost-button:hover {
+    background: rgb(236 233 242 / 0.08);
+    color: var(--text);
+  }
+}
+#hud-tools .ghost-button[aria-pressed='true'] {
+  color: var(--lamp-ink);
+  background: var(--lamp);
+}
+#sound[aria-pressed='false'] .waves,
+#sound[aria-pressed='true'] .mute {
+  display: none;
 }
 
 #hud {
   position: fixed;
-  top: max(20px, env(safe-area-inset-top));
-  right: max(20px, env(safe-area-inset-right));
+  top: var(--edge-t);
+  right: var(--edge-r);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   opacity: 0;
-  transition: opacity 1s ease;
   pointer-events: none;
+  transition: opacity 1s ease;
 }
 #hud.show {
   opacity: 1;
   pointer-events: auto;
 }
+/* The counter: a string of lights. Each worry you read switches one on. */
 .hud-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
   margin: 0;
-  font: italic 300 1.25rem 'Cormorant Garamond', serif;
-  color: var(--text);
-  letter-spacing: 0.06em;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+  padding: 0 14px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  font: 500 0.84rem/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.bulbs {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  height: 16px;
+  padding: 0 2px;
+}
+/* the wire the bulbs hang from, sagging between its ends like the one over the roof */
+.bulbs::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 0;
+  height: 8px;
+  border-bottom: 1px solid var(--line-2);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.bulbs i {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  transition:
+    background-color 0.7s ease,
+    border-color 0.7s ease,
+    box-shadow 0.9s ease;
+}
+/* why the glow: a lit bulb is the one place light itself is the message */
+.bulbs i.lit {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  box-shadow: 0 0 7px 1px rgb(255 194 125 / 0.55);
+}
+/* each bulb hangs from its point on the curve */
+.bulbs i:nth-child(2),
+.bulbs i:nth-last-child(2) {
+  margin-top: 6px;
+}
+.bulbs i:nth-child(n + 3):nth-last-child(n + 3) {
+  margin-top: 7.5px;
+}
+.bulbs i:nth-child(4):nth-last-child(4) {
+  margin-top: 8px;
+}
+.count-text {
+  min-width: 3.4em;
+}
+#skip {
+  gap: 0; /* the space before "to the sky" is in the text */
+}
+.wide-only {
+  display: inline;
 }
 
-.icon-button {
-  width: 44px;
-  padding: 0;
-  letter-spacing: 0;
-  font-size: 0.95rem;
-}
-
-/* --- Story card: it sits beside its object in the scene, tied to it by a thread ---------- */
+/* =========================================================================================
+   Story card: it sits beside its object, tied to it by a thread of lamplight
+   ========================================================================================= */
 #vignette {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 70% 80% at 36% 50%, transparent 40%, rgba(2, 3, 10, 0.6) 100%);
+  background: radial-gradient(ellipse 70% 80% at 36% 50%, transparent 40%, rgb(2 3 10 / 0.6) 100%);
   opacity: 0;
   transition: opacity 0.8s ease;
 }
 body.panel-open #vignette {
   opacity: 1;
+}
+body.card-hidden #vignette {
+  opacity: 0;
 }
 
 #leader {
@@ -202,23 +383,26 @@ body.panel-open #vignette {
   pointer-events: none;
   overflow: visible;
 }
+/* why the glow: the thread is lit by the object's lamp; it's the card's tie to the scene */
 #leader line {
-  stroke: rgba(255, 214, 170, 0.9);
+  stroke: var(--lamp);
   stroke-width: 1.5;
-  filter: drop-shadow(0 0 3px rgba(255, 176, 112, 0.8));
+  filter: drop-shadow(0 0 3px rgb(255 176 112 / 0.8));
   stroke-dasharray: calc(var(--len, 0) * 1px);
   stroke-dashoffset: calc(var(--len, 0) * 1px);
-  transition: stroke-dashoffset 0.7s ease 0.15s;
+  transition: stroke-dashoffset 0.7s var(--ease) 0.15s;
 }
 #leader circle {
-  fill: rgba(255, 176, 112, 0.12);
-  stroke: rgba(255, 214, 170, 0.9);
+  fill: var(--lamp-soft);
+  stroke: var(--lamp);
   stroke-width: 1.2;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(0.3);
-  transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s var(--ease);
 }
 #leader.show line {
   stroke-dashoffset: 0;
@@ -228,7 +412,7 @@ body.panel-open #vignette {
   transform: scale(1);
 }
 
-/* The dialog itself spans the screen (click-through); the card is the only solid part */
+/* The dialog spans the screen (click-through); the card is the only solid part */
 #panel {
   position: fixed;
   inset: 0;
@@ -236,13 +420,15 @@ body.panel-open #vignette {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: 16px var(--edge-r) var(--edge-b) var(--edge-l);
 }
 #panel.side {
   justify-content: flex-end;
   align-items: center;
   padding-right: max(6vw, env(safe-area-inset-right));
 }
+/* why the blur: the card is the one surface the eye should rest on, and the city behind it
+   should soften rather than vanish. It is the only blurred surface in the interface. */
 .card {
   pointer-events: auto;
   position: relative;
@@ -251,20 +437,22 @@ body.panel-open #vignette {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 24px 28px 20px;
-  background: linear-gradient(160deg, rgba(34, 22, 24, 0.8), rgba(10, 10, 22, 0.7));
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  border: 1px solid rgba(255, 214, 170, 0.14);
-  border-radius: 18px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(160deg, rgb(32 21 24 / 0.86), rgb(12 11 24 / 0.84));
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  border: 1px solid rgb(255 194 125 / 0.2);
+  border-radius: var(--r-m);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
   opacity: 0;
-  transform: translateY(18px) scale(0.98);
-  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.55s var(--ease);
 }
 #panel.side .card {
   width: min(390px, 38vw);
   max-height: calc(100dvh - 64px);
-  transform: translateX(28px);
+  transform: translateX(24px);
 }
 #panel.open .card {
   opacity: 1;
@@ -277,53 +465,60 @@ body.panel-open #vignette {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(120% 60% at 50% 0%, rgba(255, 176, 112, 0.16), transparent 60%);
+  background: radial-gradient(120% 60% at 50% 0%, rgb(255 176 112 / 0.14), transparent 60%);
 }
 #panel.side .card::before {
-  background: radial-gradient(60% 120% at 0% 50%, rgba(255, 176, 112, 0.18), transparent 60%);
+  background: radial-gradient(60% 120% at 0% 50%, rgb(255 176 112 / 0.16), transparent 60%);
 }
 .card-kicker {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
 }
 .card-ar {
-  font: 700 1.2rem/1.2 'Reem Kufi', 'Noto Kufi Arabic', sans-serif;
-  color: rgba(255, 200, 150, 0.92);
+  font: 700 1.2rem/1.2 var(--kufi);
+  color: var(--lamp);
 }
 .card-progress {
-  font: 400 0.62rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font: 400 0.78rem var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
   white-space: nowrap;
 }
 .panel-title {
-  margin: 0 0 4px;
-  font: 400 1.75rem/1.15 'Cormorant Garamond', serif;
+  margin: 0 0 6px;
+  font: 400 1.75rem/1.15 var(--voice);
+  text-wrap: balance;
 }
 .panel-caption {
-  margin: 0 0 16px;
-  font: 300 0.8rem/1.45 'Inter', sans-serif;
-  color: rgba(255, 214, 170, 0.75);
+  margin: 0 0 18px;
+  font: 300 0.875rem/1.5 var(--ui);
+  color: rgb(255 214 170 / 0.88);
 }
 .panel-quote {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   padding-left: 16px;
-  border-left: 1px solid rgba(255, 214, 170, 0.3);
-  font: italic 300 1.3rem/1.5 'Cormorant Garamond', serif;
+  border-left: 1px solid var(--lamp-line);
+  font: italic 300 1.3rem/1.5 var(--voice);
   color: var(--text);
+  text-wrap: pretty;
 }
+/* His name, signed under the note, after a short pen stroke */
 .card-sign {
-  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
   padding-left: 16px;
-  font: italic 300 0.95rem 'Cormorant Garamond', serif;
-  color: var(--muted);
+  font: italic 300 1rem var(--voice);
+  color: var(--text-2);
 }
 .card-sign::before {
-  content: '— ';
+  content: '';
+  width: 18px;
+  border-top: 1px solid currentColor;
 }
 /* He says it a word at a time */
 body:not(.a11y-calm) #panel .word {
@@ -343,234 +538,58 @@ body:not(.a11y-calm) #panel.open .word {
     transform: none;
   }
 }
-@media (max-width: 600px) {
-  .card {
-    padding: 18px 20px 16px;
-  }
-  .panel-title {
-    font-size: 1.5rem;
-  }
-  .panel-quote {
-    font-size: 1.12rem;
-  }
+/* Glossary (3.1.3) */
+.card-gloss {
+  display: none;
+  margin: -6px 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: rgb(236 233 242 / 0.06);
+  font: 300 0.82rem/1.5 var(--ui);
+  color: var(--text-2);
 }
-
-/* --- First-visit guide ---------------------------------------------------------------- */
-#tour {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
+.card-gloss span {
+  display: block;
 }
-#tour::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(2, 3, 10, 0.62);
-  opacity: 0;
-  transition: opacity 0.4s ease;
+.card-gloss b {
+  font-weight: 500;
+  color: var(--lamp);
 }
-#tour.open:not(.has-target)::before {
-  opacity: 1;
+.card-gloss b:lang(ar) {
+  font: 700 0.95rem var(--kufi);
 }
-.tour-ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-radius: 14px;
-  box-shadow: 0 0 0 200vmax rgba(2, 3, 10, 0.62), 0 0 0 1.5px rgba(255, 214, 170, 0.85), 0 0 28px 6px rgba(255, 176, 112, 0.35);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s ease, height 0.45s ease, border-radius 0.45s ease;
+body.a11y-gloss .card-gloss:not(:empty) {
+  display: block;
 }
-.tour-ring.round {
-  border-radius: 50%;
-}
-#tour.open.has-target .tour-ring {
-  opacity: 1;
-}
-.tour-card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: min(360px, calc(100vw - 32px));
-  padding: 22px 24px 14px;
-  background: linear-gradient(160deg, rgba(34, 22, 24, 0.92), rgba(10, 10, 22, 0.9));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 214, 170, 0.18);
-  border-radius: 18px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-#tour.open .tour-card {
-  opacity: 1;
-}
-.tour-kicker {
-  margin: 0 0 8px;
-  font: 400 0.62rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 214, 170, 0.8);
-}
-.tour-title {
-  margin: 0 0 8px;
-  font: 400 1.6rem/1.15 'Cormorant Garamond', serif;
-}
-.tour-body {
-  margin: 0 0 14px;
-  font: 300 0.92rem/1.55 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.85);
-}
-.tour-body strong {
-  font-weight: 400;
-  color: var(--text);
-}
-.tour-dots {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  display: flex;
-  gap: 5px;
-}
-.tour-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(232, 237, 247, 0.25);
-  transition: width 0.3s ease, background 0.3s ease;
-}
-.tour-dots i.on {
-  width: 14px;
-  background: rgba(255, 214, 170, 0.9);
-}
-.tour-actions {
+.card-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
   gap: 8px;
 }
-.tour-skip {
-  margin-right: auto;
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  font: 400 0.75rem 'Inter', sans-serif;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.tour-skip:hover,
-.tour-skip:focus-visible {
-  color: var(--text);
-}
-.tour-skip:focus-visible {
-  outline: 2px solid rgba(255, 214, 170, 0.9);
-  outline-offset: 2px;
-}
-.tour-next {
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
-  background: rgba(255, 176, 112, 0.18);
-}
-/* "Drag to look": a fingertip sliding left and right */
-.tour-gesture {
-  position: relative;
-  height: 34px;
-  margin: -4px 0 12px;
-  border-radius: 17px;
-  background: rgba(232, 237, 247, 0.06);
-}
-.tour-gesture span {
-  position: absolute;
-  top: 7px;
-  left: calc(50% - 10px);
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgba(255, 214, 170, 0.85);
-  box-shadow: 0 0 14px rgba(255, 176, 112, 0.6);
-}
-body:not(.a11y-calm) .tour-gesture span {
-  animation: tour-swipe 2.4s ease-in-out infinite;
-}
-@keyframes tour-swipe {
-  0%,
-  100% {
-    transform: translateX(-70px);
-  }
-  50% {
-    transform: translateX(70px);
-  }
-}
-body.a11y-calm .tour-ring,
-body.a11y-calm .tour-card,
-body.a11y-calm .card,
-body.a11y-calm #leader line,
-body.a11y-calm #leader circle {
-  transition: none;
-}
-
-#hint {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 24vh; /* the open sky between the string lights and the skyline */
-  text-align: center;
+/* "Just look": the card steps aside, the scene comes back to full brightness */
+#panel.card-hidden .card {
+  opacity: 0;
+  transform: translateY(20px);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 2.5s ease 1.5s;
 }
-#hint.show {
-  opacity: 1;
+#panel.side.card-hidden .card {
+  transform: translateX(32px);
 }
-body[data-story='orbit'] #hint {
-  display: none;
-}
-/* Never stack the hint on top of a worry's story panel */
-body.panel-open #hint {
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.hint-line {
-  margin: 0;
-  font: italic 300 clamp(1.6rem, 3.2vw, 2.6rem) 'Cormorant Garamond', serif;
-}
-.hint-scroll {
-  margin: 1.4rem 0 0;
-  font: 400 0.7rem 'Inter', sans-serif;
-  letter-spacing: 0.35em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.hint-cue {
-  display: block;
-  width: 1px;
-  height: 36px;
-  margin: 10px auto 0;
-  background: linear-gradient(var(--muted), transparent);
-  animation: scroll-cue 2.2s ease-in-out infinite;
-}
-@keyframes scroll-cue {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(8px);
-    opacity: 1;
-  }
+#show-card {
+  position: fixed;
+  left: 50%;
+  bottom: var(--edge-b);
+  translate: -50% 0;
+  z-index: 4;
 }
 
-/* --- Radio el-Sateh -------------------------------------------------------------- */
+/* =========================================================================================
+   Radio el-Sateh (bottom left; full width on phones)
+   ========================================================================================= */
 #radio {
   position: fixed;
-  left: max(20px, env(safe-area-inset-left));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  left: var(--edge-l);
+  bottom: var(--edge-b);
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   grid-template-areas: 'play meta eq next' 'credit credit credit credit';
@@ -578,12 +597,10 @@ body.panel-open #hint {
   column-gap: 12px;
   row-gap: 6px;
   max-width: min(360px, calc(100vw - 40px));
-  padding: 10px 14px 9px 10px;
-  background: rgba(10, 10, 22, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 220, 180, 0.12);
-  border-radius: 16px;
+  padding: 8px 8px 9px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   opacity: 0;
   pointer-events: none;
   transition: opacity 1s ease;
@@ -592,46 +609,27 @@ body.ready #radio {
   opacity: 1;
   pointer-events: auto;
 }
-body[data-story='orbit'] #radio,
-body.flying #radio {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden; /* not focusable while unseen */
-  transition: opacity 0.6s, visibility 0s 0.6s;
-}
-/* On the way up (and down): nothing of the roof's interface over the view */
-body.flying #hint,
-body.flying #rise,
-body.flying #whisper,
-body.flying #watch-note,
-body.flying #show-card {
-  opacity: 0 !important;
-  visibility: hidden;
-  pointer-events: none;
-}
+/* why round: these are the radio's knobs */
 .radio-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 214, 170, 0.35);
-  background: rgba(255, 214, 170, 0.06);
-  color: #ffd6aa;
-  cursor: pointer;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  border-radius: 50%;
+  border: 1px solid var(--lamp-line);
+  background: var(--lamp-soft);
+  color: var(--lamp);
+  cursor: pointer;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
-.radio-btn:hover,
-.radio-btn:focus-visible {
-  background: rgba(255, 214, 170, 0.16);
-  border-color: rgba(255, 214, 170, 0.7);
-}
-/* Finger-sized controls on touch screens */
-@media (pointer: coarse) {
-  #radio .radio-btn {
-    width: 44px;
-    height: 44px;
+@media (hover: hover) {
+  .radio-btn:hover {
+    background: rgb(255 194 125 / 0.26);
+    border-color: var(--lamp);
   }
 }
 .radio-btn:active {
@@ -644,10 +642,15 @@ body.flying #show-card {
 #radio-toggle {
   grid-area: play;
 }
+#radio.on #radio-toggle {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: var(--lamp-ink);
+}
 #radio-next {
   grid-area: next;
-  width: 28px;
-  height: 28px;
+  background: transparent;
+  border-color: transparent;
 }
 #radio .i-pause,
 #radio.on .i-play {
@@ -659,20 +662,29 @@ body.flying #show-card {
 .radio-meta {
   grid-area: meta;
   display: grid;
+  gap: 1px;
   min-width: 0;
 }
 .radio-station {
-  font: 400 0.62rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 214, 170, 0.75);
+  font: 500 0.75rem var(--ui);
+  color: var(--lamp);
 }
 .radio-title {
-  font: italic 300 1rem/1.25 'Cormorant Garamond', serif;
+  font: italic 300 1.05rem/1.25 var(--voice);
   color: var(--text);
-  /* wraps rather than cutting off with "…", so no part of the title is lost (WCAG 1.4.10) */
-  overflow-wrap: anywhere;
+  overflow-wrap: anywhere; /* wraps rather than cutting off with "...": nothing lost (1.4.10) */
 }
+/* Song description: shown while it plays */
+.radio-about {
+  display: none;
+  margin-top: 2px;
+  font: 300 0.75rem/1.4 var(--ui);
+  color: var(--text-2);
+}
+#radio.on .radio-about:not(:empty) {
+  display: block;
+}
+/* Level bars: the only sign that sound is coming out, so they move while it plays */
 .radio-eq {
   grid-area: eq;
   display: flex;
@@ -688,7 +700,7 @@ body.flying #show-card {
 .radio-eq i {
   width: 2px;
   height: 100%;
-  background: #ffd6aa;
+  background: var(--lamp);
   border-radius: 1px;
   transform-origin: bottom;
   transform: scaleY(0.3);
@@ -713,226 +725,243 @@ body:not(.a11y-calm) #radio.on .radio-eq i:nth-child(3) {
 }
 .radio-credit {
   grid-area: credit;
-  font: 400 0.68rem 'Inter', sans-serif;
-  color: var(--muted);
+  padding: 0 6px;
+  font: 400 0.75rem var(--ui);
+  color: var(--text-2);
   text-decoration: none;
-  letter-spacing: 0.04em;
 }
-.radio-credit:hover,
-.radio-credit:focus-visible {
+.radio-credit:hover {
   color: var(--text);
   text-decoration: underline;
-}
-/* Small or short screens: the radio steps aside while a story is open, and the scroll
-   hint sits lower so it clears the HUD */
-@media (max-width: 600px), (max-height: 500px) {
-  body.panel-open #radio {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-@media (max-width: 600px) {
-  #radio {
-    right: max(16px, env(safe-area-inset-right));
-    left: max(16px, env(safe-area-inset-left));
-    bottom: max(16px, env(safe-area-inset-bottom));
-    max-width: none;
-  }
-  #hud {
-    top: max(16px, env(safe-area-inset-top));
-    right: max(16px, env(safe-area-inset-right));
-  }
+  text-underline-offset: 3px;
 }
 
-#fade {
+/* =========================================================================================
+   First-visit guide
+   ========================================================================================= */
+#tour {
   position: fixed;
   inset: 0;
-  background: #000;
+  z-index: 20;
+}
+#tour::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(2 3 10 / 0.62);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+#tour.open:not(.has-target)::before {
+  opacity: 1;
+}
+/* tour.js places the ring and the card with inline transforms each frame */
+.tour-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: var(--r-m);
+  box-shadow:
+    0 0 0 200vmax rgb(2 3 10 / 0.62),
+    0 0 0 1.5px var(--lamp);
   opacity: 0;
   pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease),
+    border-radius 0.45s ease;
 }
-
-/* Visually hidden until focused with the keyboard */
-.sr-only-focusable {
-  position: fixed;
-  left: 20px;
-  top: 20px;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+.tour-ring.round {
+  border-radius: 50%;
 }
-.sr-only-focusable:focus-within,
-.sr-only-focusable.open {
-  clip-path: none;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  padding: 12px 16px;
-  background: rgba(10, 10, 22, 0.8);
-  border-radius: 10px;
+#tour.open.has-target .tour-ring {
+  opacity: 1;
 }
-/* Opened with the List button: a small sheet under the HUD */
-.sr-only-focusable.open {
-  left: auto;
-  right: max(16px, env(safe-area-inset-right));
-  top: calc(max(16px, env(safe-area-inset-top)) + 56px);
-  width: min(300px, calc(100vw - 32px));
-  max-height: calc(100dvh - 160px);
+.tour-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px); /* phones on their side: the longest step scrolls, never clips */
   overflow-y: auto;
-  border: 1px solid rgba(255, 220, 180, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  z-index: 5;
+  overscroll-behavior: contain;
+  padding: 22px 24px 14px;
+  background: var(--plate-solid);
+  border: 1px solid rgb(255 194 125 / 0.22);
+  border-radius: var(--r-m);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition:
+    opacity 0.4s ease,
+    transform 0.45s var(--ease);
 }
-.list-title {
+#tour.open .tour-card {
+  opacity: 1;
+}
+.tour-kicker {
   margin: 0 0 8px;
-  font: 400 0.62rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 214, 170, 0.75);
+  padding-right: 72px; /* clear of the progress lights */
+  font: 500 0.78rem var(--ui);
+  color: var(--lamp);
 }
-.sr-only-focusable button[data-found] {
-  color: var(--muted);
+.tour-title {
+  margin: 0 0 8px;
+  font: 400 1.6rem/1.15 var(--voice);
+  text-wrap: balance;
 }
-.sr-only-focusable ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
+.tour-body {
+  margin: 0 0 14px;
+  font: 300 0.94rem/1.6 var(--ui);
+  color: var(--text-2);
 }
-.sr-only-focusable button {
-  min-height: 44px;
-  width: 100%;
-  font: 400 0.9rem 'Inter', sans-serif;
+.tour-body strong {
+  font-weight: 500;
   color: var(--text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-align: left;
-  border-radius: 4px;
-  padding: 2px 6px;
 }
-.sr-only-focusable button:focus-visible {
-  outline: 1px solid rgba(255, 214, 170, 0.9);
-  background: rgba(255, 214, 170, 0.12);
+/* Progress: the same lights as the counter, the current step lit */
+.tour-dots {
+  position: absolute;
+  top: 26px;
+  right: 24px;
+  display: flex;
+  gap: 5px;
 }
-
-@media (max-width: 600px) {
-  #hint {
-    top: 18vh;
-    padding: 0 24px;
+.tour-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+.tour-dots i.on {
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tour-skip {
+  margin-right: auto;
+}
+/* "Drag to look": a fingertip sliding left and right, three times */
+.tour-gesture {
+  position: relative;
+  height: 34px;
+  margin: -4px 0 12px;
+  border-radius: var(--r-s);
+  background: rgb(236 233 242 / 0.06);
+}
+.tour-gesture span {
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--lamp);
+}
+body:not(.a11y-calm) .tour-gesture span {
+  animation: tour-swipe 2.4s ease-in-out 3;
+}
+@keyframes tour-swipe {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-70px);
+  }
+  75% {
+    transform: translateX(70px);
   }
 }
 
-/* --- Loading / error screen ------------------------------------------------------ */
-#loader {
+/* =========================================================================================
+   The unlock choice, whispers, watch mode
+   ========================================================================================= */
+#hint {
   position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1.4rem;
-  background: var(--space);
-  transition: opacity 1.2s ease, visibility 1.2s;
-  z-index: 10;
+  left: 0;
+  right: 0;
+  top: 24vh; /* the open sky between the string lights and the skyline */
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2.5s ease 1.5s;
 }
-#loader.hidden {
+#hint.show {
+  opacity: 1;
+}
+body.panel-open #hint {
+  opacity: 0; /* never on top of a story */
+  transition: opacity 0.3s ease;
+}
+#hint.dismissed {
   opacity: 0;
   visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    visibility 0.6s;
 }
-.loader-label {
+.hint-line {
+  display: inline-block;
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
-  text-align: center;
-  max-width: 32ch;
-  padding: 0 16px;
+  padding: 6px 20px 10px;
+  font: italic 300 clamp(1.6rem, 3.2vw, 2.6rem) var(--voice);
+  background: var(--plate);
+  border-radius: var(--r-m);
 }
-.loader-bar {
-  width: min(220px, 60vw);
-  height: 1px;
-  background: rgba(232, 237, 247, 0.15);
-  overflow: hidden;
-}
-.loader-bar span {
-  display: block;
-  height: 100%;
-  background: var(--text);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.4s ease;
-}
-#loader.error .loader-bar {
-  display: none;
-}
-#loader.error .loader-label {
-  font-size: 1.15rem;
-}
-
-/* Phones held sideways: little height, so the story panel tightens up */
-@media (max-height: 500px) {
-  .card {
-    padding: 14px 20px 12px;
-  }
-  .panel-title {
-    font-size: 1.3rem;
-  }
-  .panel-caption {
-    margin-bottom: 8px;
-  }
-  .panel-quote {
-    font-size: 1.05rem;
-  }
-  .card-sign {
-    display: none;
-  }
-  #hint {
-    top: 12vh;
-  }
-}
-
-/* --- Roof tools (top left), whispers, watch mode, the unlock choice ------------------ */
-#hud-tools {
-  position: fixed;
-  top: max(20px, env(safe-area-inset-top));
-  left: max(20px, env(safe-area-inset-left));
+.hint-actions {
   display: flex;
-  gap: 8px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1s ease;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1.2rem;
 }
-#hud-tools.show {
-  opacity: 1;
+.hint-actions button {
   pointer-events: auto;
 }
-.icon-button svg {
-  width: 18px;
-  height: 18px;
+#hint:not(.show) .hint-actions button {
+  pointer-events: none;
+}
+.hint-scroll {
+  display: inline-block;
+  margin: 0.9rem 0 0;
+  padding: 6px 12px;
+  font: 400 0.84rem var(--ui);
+  color: var(--text-2);
+  background: var(--plate);
+  border-radius: var(--r-s);
+}
+.hint-cue {
   display: block;
-  margin: auto;
+  width: 1px;
+  height: 30px;
+  margin: 8px auto 0;
+  background: linear-gradient(var(--text-2), transparent);
 }
-#sound[aria-pressed='false'] .waves,
-#sound[aria-pressed='true'] .mute {
-  display: none;
+body:not(.a11y-calm) .hint-cue {
+  animation: scroll-cue 2.2s ease-in-out 3; /* three nudges, then it rests */
 }
-#sound[aria-pressed='true'] {
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
-}
-.list-sub {
-  margin: 8px 0 2px;
-  padding: 8px 6px 0;
-  border-top: 1px solid rgba(255, 220, 180, 0.12);
-  font: 400 0.6rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 214, 170, 0.6);
+@keyframes scroll-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(8px);
+    opacity: 1;
+  }
 }
 
 #whisper {
@@ -940,12 +969,14 @@ body:not(.a11y-calm) #radio.on .radio-eq i:nth-child(3) {
   left: 0;
   top: 0;
   margin: 0;
+  padding: 6px 12px;
   translate: -50% calc(-100% - 26px);
   max-width: min(280px, 80vw);
-  font: italic 300 1.15rem/1.35 'Cormorant Garamond', serif;
+  font: italic 300 1.15rem/1.35 var(--voice);
   text-align: center;
   color: var(--text);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8);
+  background: var(--plate);
+  border-radius: var(--r-m);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.5s ease;
@@ -954,61 +985,17 @@ body:not(.a11y-calm) #radio.on .radio-eq i:nth-child(3) {
   opacity: 1;
 }
 
-.hint-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 1.4rem;
-}
-.hint-actions button {
-  pointer-events: auto;
-}
-#hint-rise {
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
-  background: rgba(255, 176, 112, 0.18);
-}
-.hint-scroll {
-  /* small text over the sky: brighter, on the same soft backing as the line above (1.4.3) */
-  display: inline-block;
-  margin-top: 0.9rem;
-  padding: 6px calc(12px - 0.35em) 6px 12px; /* letter-spacing trails the last letter */
-  border-radius: 10px;
-  color: rgba(232, 237, 247, 0.85);
-  background: rgba(8, 8, 18, 0.62);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-#hint.dismissed {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.6s ease, visibility 0.6s;
-}
-#hint:not(.show) .hint-actions button {
-  pointer-events: none;
-}
-
-/* Watch mode: nothing but the night */
-body.watching #hud,
-body.watching #hud-tools,
-body.watching #radio,
-body.watching #hint,
-body.watching #worry-list,
-body.watching #whisper {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity 1.2s ease;
-}
 #watch-note {
   position: fixed;
   left: 50%;
   bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px));
   translate: -50% 0;
   margin: 0;
-  font: 400 0.72rem 'Inter', sans-serif;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  padding: 8px 14px;
+  font: 400 0.84rem var(--ui);
+  color: var(--text-2);
+  background: var(--plate);
+  border-radius: var(--r-s);
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
@@ -1027,63 +1014,116 @@ body.watching #watch-note {
   }
 }
 
-@media (max-width: 600px) {
-  #hud-tools {
-    top: max(16px, env(safe-area-inset-top));
-    left: max(16px, env(safe-area-inset-left));
-    gap: 6px;
-  }
-  #hud {
-    gap: 6px;
-  }
-  #hud .ghost-button:not(.icon-button) {
-    padding: 0.7em 0.85em;
-    letter-spacing: 0.16em;
-  }
-}
-
-/* "Just look": the card steps aside, the scene comes back to full brightness */
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#panel.card-hidden .card {
-  opacity: 0;
-  transform: translateY(24px) scale(0.97);
-  pointer-events: none;
-}
-#panel.side.card-hidden .card {
-  transform: translateX(40px);
-}
-body.card-hidden #vignette {
-  opacity: 0;
-}
-#show-card {
+/* =========================================================================================
+   The list (opened with List, or reached with Tab)
+   ========================================================================================= */
+.sr-only-focusable {
   position: fixed;
-  left: 50%;
-  bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px));
-  translate: -50% 0;
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
-  background: rgba(10, 10, 22, 0.55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  z-index: 4;
+  left: 20px;
+  top: 20px;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
-/* The radio steps aside on small screens while you just look, too */
-@media (max-width: 600px), (max-height: 500px) {
-  body.card-hidden #radio {
-    opacity: 0;
-    pointer-events: none;
+/* shown when opened, or when the keyboard (not a click) has focus inside it */
+.sr-only-focusable:has(:focus-visible),
+.sr-only-focusable.open {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  padding: 14px 10px 10px;
+  background: var(--plate-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
+  z-index: 5;
+}
+.sr-only-focusable.open {
+  left: auto;
+  right: var(--edge-r);
+  top: calc(var(--edge-t) + 54px);
+  width: min(300px, calc(100vw - 28px));
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+}
+.list-title {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  font: 500 0.78rem var(--ui);
+  color: var(--lamp);
+}
+.sr-only-focusable ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.sr-only-focusable button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  padding: 2px 8px;
+  font: 400 0.92rem var(--ui);
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--r-s);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--t) var(--ease);
+}
+@media (hover: hover) {
+  .sr-only-focusable button:hover {
+    background: rgb(236 233 242 / 0.07);
   }
 }
+.sr-only-focusable button:focus-visible {
+  outline-offset: -2px;
+  background: rgb(255 194 125 / 0.1);
+}
+/* Worries carry a bulb, lit once read (the text "(read)" says the same) */
+#hotspot-list li:not(.list-sub) button[data-found],
+#hotspot-list li:not(.list-sub) button {
+  position: relative;
+}
+#hotspot-list li:has(.list-state) button::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+}
+#hotspot-list button[data-found] {
+  color: var(--text-2);
+}
+#hotspot-list button[data-found]::before {
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+.list-state {
+  color: var(--text-2);
+}
+.list-sub {
+  margin: 8px 0 2px;
+  padding: 10px 8px 2px;
+  border-top: 1px solid var(--line);
+  font: 500 0.78rem var(--ui);
+  color: var(--lamp);
+}
 
-/* Close-up of the radio: a slim bar of its controls, top centre (the radio pill keeps the bottom) */
+/* =========================================================================================
+   Close-up of the radio: its controls as real buttons, top centre
+   ========================================================================================= */
 #inspect {
   position: fixed;
   left: 50%;
-  top: calc(max(20px, env(safe-area-inset-top)) + 58px);
+  top: calc(var(--edge-t) + 58px);
   translate: -50% 0;
   display: flex;
   flex-wrap: wrap;
@@ -1091,13 +1131,11 @@ body.card-hidden #vignette {
   justify-content: center;
   gap: 8px;
   width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 10px 14px;
-  background: rgba(10, 10, 22, 0.5);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 214, 170, 0.14);
-  border-radius: 18px;
+  max-width: calc(100vw - 28px);
+  padding: 10px 12px;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   opacity: 0;
   transition: opacity 0.4s ease;
   z-index: 4;
@@ -1109,108 +1147,18 @@ body.card-hidden #vignette {
   flex-basis: 100%;
   margin: 0 0 2px;
   text-align: center;
-  font: italic 300 1.05rem 'Cormorant Garamond', serif;
+  font: italic 300 1.05rem var(--voice);
 }
 .inspect-parts {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
-.inspect-back {
-  color: var(--text);
-  border-color: rgba(255, 214, 170, 0.6);
-}
 
-/* ===== Accessibility ===================================================================== */
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Text that floats over the 3D scene gets a soft dark backing, so it keeps 4.5:1 even over
-   the brightest city glow (WCAG 1.4.3). The shadow stays for the edges. */
-#whisper,
-.hint-line,
-.hud-count,
-#watch-note {
-  background: rgba(8, 8, 18, 0.62);
-  border-radius: 12px;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-#whisper {
-  padding: 6px 12px;
-}
-.hint-line {
-  display: inline-block;
-  padding: 4px 18px 8px;
-}
-.hud-count {
-  padding: 6px 12px;
-  border-radius: 999px;
-}
-#watch-note {
-  padding: 6px 12px;
-  color: rgba(232, 237, 247, 0.8);
-}
-
-/* Song description in the radio pill: shown while it plays */
-.radio-about {
-  display: none;
-  font: 300 0.72rem/1.35 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.78);
-  white-space: normal;
-}
-#radio.on .radio-about:not(:empty) {
-  display: block;
-}
-
-/* Four round tools in a row don't fit beside the counter on a narrow phone: stack them */
-@media (max-width: 420px) {
-  #hud-tools {
-    flex-direction: column;
-  }
-}
-
-/* --- Turn buttons (2.5.7): either side of the screen, half-way down --- */
-.turn-btn {
-  display: none;
-  position: fixed;
-  top: 50%;
-  translate: 0 -50%;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  letter-spacing: 0;
-  font-size: 1rem;
-  z-index: 3;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-#turn-left {
-  left: max(12px, env(safe-area-inset-left));
-}
-#turn-right {
-  right: max(12px, env(safe-area-inset-right));
-}
-body.ready.a11y-turn .turn-btn {
-  display: block;
-}
-/* not while a story card is up, the radio is open, the guide runs, or in orbit / watch mode */
-body.panel-open:not(.card-hidden) .turn-btn,
-body.inspecting .turn-btn,
-body.touring .turn-btn,
-body.watching .turn-btn,
-body.flying .turn-btn,
-body[data-story='orbit'] .turn-btn {
-  display: none;
-}
-
-/* --- The accessibility panel --- */
+/* =========================================================================================
+   Accessibility settings
+   ========================================================================================= */
 #a11y {
   position: fixed;
   inset: 0;
@@ -1218,12 +1166,9 @@ body[data-story='orbit'] .turn-btn {
   display: grid;
   place-items: center;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: rgba(2, 3, 10, 0.6);
+  background: rgb(2 3 10 / 0.6);
   opacity: 0;
   transition: opacity 0.3s ease;
-}
-#a11y[hidden] {
-  display: none;
 }
 #a11y.open {
   opacity: 1;
@@ -1234,39 +1179,37 @@ body[data-story='orbit'] .turn-btn {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 22px 24px 18px;
-  background: #0e0b12;
-  border: 1px solid rgba(255, 214, 170, 0.28);
-  border-radius: 18px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  background: var(--plate-solid);
+  border: 1px solid rgb(255 194 125 / 0.24);
+  border-radius: var(--r-m);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
 }
 .a11y-title {
   margin: 0 0 4px;
-  font: 400 1.6rem/1.15 'Cormorant Garamond', serif;
+  font: 400 1.6rem/1.15 var(--voice);
 }
 .a11y-intro {
-  margin: 0 0 14px;
-  font: 300 0.88rem/1.5 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.82);
+  margin: 0 0 16px;
+  font: 300 0.9rem/1.5 var(--ui);
+  color: var(--text-2);
 }
 .a11y-group {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
   border: 0;
 }
 .a11y-group > legend {
-  margin-bottom: 4px;
-  font: 400 0.68rem 'Inter', sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 214, 170, 0.9);
+  margin-bottom: 2px;
+  font: 500 0.78rem var(--ui);
+  color: var(--lamp);
 }
 .a11y-row {
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: 52px;
-  padding: 6px 4px;
-  border-bottom: 1px solid rgba(232, 237, 247, 0.1);
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
 .a11y-text {
@@ -1274,14 +1217,12 @@ body[data-story='orbit'] .turn-btn {
   gap: 2px;
 }
 .a11y-name {
-  font: 400 0.95rem 'Inter', sans-serif;
+  font: 400 0.95rem var(--ui);
   color: var(--text);
 }
 .a11y-desc {
-  font: 300 0.78rem/1.4 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.75);
-  letter-spacing: 0;
-  text-transform: none;
+  font: 300 0.8rem/1.4 var(--ui);
+  color: var(--text-2);
 }
 /* A real checkbox, drawn as a switch (still a checkbox to every assistive technology) */
 .a11y-row input {
@@ -1293,9 +1234,12 @@ body[data-story='orbit'] .turn-btn {
   height: 26px;
   margin: 0 0 0 auto;
   border-radius: 13px;
-  border: 1.5px solid rgba(232, 237, 247, 0.6);
-  background: rgba(232, 237, 247, 0.08);
+  border: 1.5px solid rgb(236 233 242 / 0.6);
+  background: rgb(236 233 242 / 0.08);
   cursor: pointer;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease);
 }
 .a11y-row input::after {
   content: '';
@@ -1305,35 +1249,31 @@ body[data-story='orbit'] .turn-btn {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: rgba(232, 237, 247, 0.85);
-  transition: transform 0.2s ease;
+  background: var(--text);
+  transition:
+    transform var(--t) var(--ease),
+    background-color var(--t) var(--ease);
 }
 .a11y-row input:checked {
-  background: #e8a96a;
-  border-color: #e8a96a;
+  background: var(--lamp);
+  border-color: var(--lamp);
 }
 .a11y-row input:checked::after {
   transform: translateX(20px);
-  background: #1a1014;
-}
-.a11y-row input:focus-visible,
-.a11y-choice input:focus-visible,
-.a11y-actions button:focus-visible {
-  outline: 2px solid rgba(255, 214, 170, 0.95);
-  outline-offset: 3px;
+  background: var(--lamp-ink);
 }
 .a11y-choice {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 8px 0 0;
-  padding: 6px 4px 0;
+  margin: 10px 0 0;
+  padding: 0 2px;
   border: 0;
 }
 .a11y-choice legend {
   padding: 0;
-  margin-bottom: 6px;
-  font: 400 0.95rem 'Inter', sans-serif;
+  margin-bottom: 8px;
+  font: 400 0.95rem var(--ui);
   color: var(--text);
 }
 .a11y-choice legend .a11y-desc {
@@ -1346,17 +1286,20 @@ body[data-story='orbit'] .turn-btn {
   gap: 8px;
   min-height: 44px;
   padding: 0 14px 0 10px;
-  border: 1px solid rgba(232, 237, 247, 0.4);
-  border-radius: 999px;
-  font: 400 0.88rem 'Inter', sans-serif;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  font: 400 0.9rem var(--ui);
   cursor: pointer;
+  transition:
+    border-color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
 }
 .a11y-choice label:has(input:checked) {
-  border-color: #e8a96a;
-  background: rgba(232, 169, 106, 0.16);
+  border-color: var(--lamp);
+  background: var(--lamp-soft);
 }
 .a11y-choice input {
-  accent-color: #e8a96a;
+  accent-color: var(--lamp);
   margin: 0;
 }
 .swatch {
@@ -1378,172 +1321,50 @@ body[data-story='orbit'] .turn-btn {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
-}
-.a11y-reset {
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  font: 400 0.82rem 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.85);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.a11y-close {
-  color: var(--text);
-  border-color: #e8a96a;
+  margin-top: 8px;
 }
 
-/* --- Pause motion: interface animations stop too (2.2.2) --- */
-body.a11y-still *,
-body.a11y-still *::before,
-body.a11y-still *::after {
-  animation-play-state: paused !important;
-}
-body.a11y-calm .hint-cue {
-  animation: none;
-}
-
-/* --- Larger text: rem-based, so one root size scales the whole interface (1.4.4) --- */
-html.a11y-large {
-  font-size: 118.75%;
-}
-
-/* --- High contrast (towards 7:1, AAA 1.4.6) --- */
-body.a11y-contrast {
-  --muted: rgba(232, 237, 247, 0.9);
-}
-body.a11y-contrast .ghost-button {
-  color: #fff;
-  background: #07070f;
-  border-color: rgba(255, 255, 255, 0.9);
-}
-body.a11y-contrast .card,
-body.a11y-contrast .tour-card,
-body.a11y-contrast #radio,
-body.a11y-contrast #inspect,
-body.a11y-contrast .sr-only-focusable.open {
-  background: #07070f;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-color: rgba(255, 255, 255, 0.6);
-}
-body.a11y-contrast #whisper,
-body.a11y-contrast .hint-line,
-body.a11y-contrast .hud-count,
-body.a11y-contrast #watch-note {
-  background: #07070f;
-  color: #fff;
-}
-body.a11y-contrast .panel-caption,
-body.a11y-contrast .card-progress,
-body.a11y-contrast .card-sign,
-body.a11y-contrast .radio-station,
-body.a11y-contrast .radio-credit,
-body.a11y-contrast .radio-about {
-  color: rgba(255, 255, 255, 0.92);
-}
-body.a11y-contrast #leader line {
-  stroke: #fff;
-  stroke-width: 2;
-}
-body.a11y-contrast :focus-visible {
-  outline-width: 3px !important;
-}
-
-/* --- Glossary on the story cards (3.1.3) --- */
-.card-gloss {
+/* =========================================================================================
+   Look without dragging (2.5.7): turn buttons, and the phone pad
+   ========================================================================================= */
+.turn-btn {
   display: none;
-  margin: -6px 0 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(232, 237, 247, 0.06);
-  font: 300 0.8rem/1.5 'Inter', sans-serif;
-  color: rgba(232, 237, 247, 0.85);
+  position: fixed;
+  top: 50%;
+  translate: 0 -50%;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--r-m);
+  z-index: 3;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.card-gloss span {
-  display: block;
+#turn-left {
+  left: var(--edge-l);
 }
-.card-gloss b {
-  font-weight: 500;
-  color: rgba(255, 214, 170, 0.95);
-}
-.card-gloss b:lang(ar) {
-  font: 700 0.95rem 'Reem Kufi', sans-serif;
-}
-body.a11y-gloss .card-gloss:not(:empty) {
-  display: block;
+#turn-right {
+  right: var(--edge-r);
 }
 
-/* Scrollbars: a thin warm thumb on a clear track, inset from the rounded corners, instead of
-   the browser's grey bar with arrow buttons. Still visible and draggable. */
-/* Firefox only: Chrome would let these standard properties override the styling below,
-   and its thin standard bar keeps arrow buttons on Windows */
-@supports not selector(::-webkit-scrollbar) {
-  .a11y-card,
-  .card,
-  .sr-only-focusable.open {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 214, 170, 0.45) transparent;
-  }
-}
-.a11y-card::-webkit-scrollbar,
-.card::-webkit-scrollbar,
-.sr-only-focusable.open::-webkit-scrollbar {
-  width: 10px;
-}
-.a11y-card::-webkit-scrollbar-track,
-.card::-webkit-scrollbar-track,
-.sr-only-focusable.open::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 14px 0; /* keep clear of the rounded corners */
-}
-.a11y-card::-webkit-scrollbar-thumb,
-.card::-webkit-scrollbar-thumb,
-.sr-only-focusable.open::-webkit-scrollbar-thumb {
-  background: rgba(255, 214, 170, 0.4);
-  border: 3px solid transparent; /* slim thumb with breathing room */
-  border-radius: 999px;
-  background-clip: padding-box;
-}
-.a11y-card::-webkit-scrollbar-thumb:hover,
-.card::-webkit-scrollbar-thumb:hover,
-.sr-only-focusable.open::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 214, 170, 0.7);
-}
-.a11y-card::-webkit-scrollbar-button,
-.card::-webkit-scrollbar-button,
-.sr-only-focusable.open::-webkit-scrollbar-button {
-  display: none;
-}
-
-/* --- On-screen controls, like a phone game (accessibility panel; default on touch) ---
-   Joystick bottom left (above the radio), look pad with Run bottom right. 52 px buttons. */
+/* Phone pad: joystick bottom left, look pad with Run bottom right, both just above the radio
+   (its height comes from index.js as --radio-h, since a playing song makes it taller) */
 #pad {
   display: none;
-}
-body.ready.a11y-pad #pad {
-  display: block;
-}
-/* the side turn buttons would only repeat the look pad */
-body.a11y-pad .turn-btn {
-  display: none !important;
+  --above-radio: calc(var(--radio-h, 92px) + 12px);
 }
 #stick {
   --size: 132px;
   position: fixed;
   z-index: 3;
-  left: max(18px, env(safe-area-inset-left));
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px);
+  left: var(--edge-l);
+  bottom: calc(var(--edge-b) + var(--above-radio));
   width: var(--size);
   height: var(--size);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(8, 8, 18, 0.25), rgba(8, 8, 18, 0.55));
-  border: 1.5px solid rgba(232, 237, 247, 0.45);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  border-radius: 50%; /* why round: a thumbstick */
+  background: rgb(12 11 24 / 0.55);
+  border: 1.5px solid var(--line-2);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -1556,67 +1377,489 @@ body.a11y-pad .turn-btn {
   height: 58px;
   margin: -29px 0 0 -29px;
   border-radius: 50%;
-  background: rgba(232, 237, 247, 0.78);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
-  transition: transform 0.18s ease-out;
+  background: rgb(236 233 242 / 0.82);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+  transition: transform 0.18s var(--ease);
   pointer-events: none;
 }
 #stick.active .knob {
   transition: none;
+  background: var(--lamp);
 }
-#look-pad {
+/* Run: the thumb button, bottom right, like a phone game. why round: a game's action button */
+#run-toggle {
+  --size: 68px;
   position: fixed;
   z-index: 3;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px);
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 52px);
-  grid-template-areas: '. up .' 'left run right' '. down .';
-  gap: 6px;
-}
-.pad-btn {
-  width: 52px;
-  height: 52px;
+  right: calc(var(--edge-r) + 8px);
+  bottom: calc(var(--edge-b) + var(--above-radio) + 30px);
+  width: var(--size);
+  height: var(--size);
   padding: 0;
   border-radius: 50%;
-  letter-spacing: 0;
-  font-size: 1rem;
+  border-width: 1.5px;
+  background: rgb(12 11 24 / 0.6);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
 }
-#look-up { grid-area: up; }
-#look-down { grid-area: down; }
-#look-left { grid-area: left; }
-#look-right { grid-area: right; }
-#run-toggle {
-  grid-area: run;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+#run-toggle svg {
+  width: 30px;
+  height: 30px;
 }
 #run-toggle[aria-pressed='true'] {
-  background: rgba(255, 176, 112, 0.85);
-  color: #1a1020;
-  border-color: rgba(255, 220, 180, 0.9);
+  color: var(--lamp-ink);
+  background: var(--lamp);
+  border-color: var(--lamp);
 }
-/* Wider screens: the radio sits bottom left only, so the look pad can drop lower */
+/* The no-drag arrows (Turn buttons setting): above the Run button */
+#look-pad {
+  position: fixed;
+  z-index: 3;
+  right: var(--edge-r);
+  bottom: calc(var(--edge-b) + var(--above-radio) + 30px + 68px + 14px);
+  display: none;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(3, 48px);
+  grid-template-areas: '. up .' 'left . right' '. down .';
+  gap: 4px;
+}
+body.a11y-turn #look-pad {
+  display: grid;
+}
+.pad-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: var(--r-m);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#look-up {
+  grid-area: up;
+}
+#look-down {
+  grid-area: down;
+}
+#look-left {
+  grid-area: left;
+}
+#look-right {
+  grid-area: right;
+}
+/* Wide screens: the radio is only bottom left, so the right side drops to the bottom edge */
 @media (min-width: 601px) {
+  #run-toggle {
+    bottom: calc(var(--edge-b) + 30px);
+  }
   #look-pad {
-    bottom: max(20px, env(safe-area-inset-bottom));
+    bottom: calc(var(--edge-b) + 30px + 68px + 14px);
   }
 }
-/* not while a story card is up, the radio is open, the guide runs, in orbit, flying or watching */
-body.panel-open:not(.card-hidden) #pad,
-body.inspecting #pad,
-body.touring #pad,
-body.watching #pad,
-body.flying #pad,
-body[data-story='orbit'] #pad {
+/* Phones on their side (short and wide): stick bottom left, Run bottom right, the radio
+   between them at the bottom, all on the bottom edge like a game */
+@media (min-width: 601px) and (max-height: 500px) {
+  body.a11y-pad #radio {
+    left: 50%;
+    translate: -50% 0;
+    max-width: min(300px, calc(100vw - 2 * (var(--edge-l) + 132px + 16px)));
+  }
+  body.a11y-pad #pad {
+    --above-radio: 0px;
+  }
+  #run-toggle {
+    bottom: calc(var(--edge-b) + 20px);
+  }
+  /* arrows (if on) stand to the left of Run instead of above it; the radio moves over */
+  #look-pad {
+    right: calc(var(--edge-r) + 68px + 24px);
+    bottom: var(--edge-b);
+  }
+  body.a11y-pad.a11y-turn #radio {
+    left: calc(var(--edge-l) + 132px + 16px);
+    translate: none;
+    max-width: min(300px, calc(100vw - var(--edge-l) - var(--edge-r) - 132px - 68px - 152px - 72px));
+  }
+}
+
+/* --- Turn your phone sideways ------------------------------------------------------------ */
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: var(--space);
+}
+.rotate-phone {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  fill: none;
+  stroke: var(--lamp);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+body:not(.a11y-calm) .rotate-phone {
+  animation: rotate-phone 2.6s var(--ease) 0.4s 3 both; /* shows the turn three times, then rests on its side */
+}
+@keyframes rotate-phone {
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+.rotate-title {
+  margin: 0;
+  max-width: 16ch;
+  font: 400 1.7rem/1.15 var(--voice);
+  text-wrap: balance;
+}
+.rotate-body {
+  margin: 0 0 6px;
+  max-width: 30ch;
+  font: 300 0.94rem/1.55 var(--ui);
+  color: var(--text-2);
+}
+.rotate-stay {
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  font: 400 0.84rem var(--ui);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* =========================================================================================
+   Who's on screen when. One place decides it, so no state can leave a control behind.
+   ========================================================================================= */
+/* Turn buttons: setting on, and the pad isn't already doing their job */
+body.ready.a11y-turn:not(.a11y-pad) .turn-btn {
+  display: grid;
+  place-items: center;
+}
+/* Phone pad: setting on */
+body.ready.a11y-pad #pad {
+  display: block;
+}
+/* ...and both step aside whenever something else has the screen */
+body.ready:is(.touring, .flying, .inspecting, .watching, .list-open, [data-story='orbit']) :is(#pad, .turn-btn),
+body.ready.panel-open:not(.card-hidden) :is(#pad, .turn-btn) {
   display: none;
 }
-/* Narrow phones (down to 320 px): a smaller stick and pad so they never overlap */
+
+/* On the way up (and down): nothing of the roof's interface over the view */
+body.flying :is(#hint, #rise, #whisper, #watch-note, #show-card, #radio) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.6s,
+    visibility 0s 0.6s;
+}
+body[data-story='orbit'] :is(#hint, #radio) {
+  opacity: 0;
+  visibility: hidden; /* not focusable while unseen */
+  pointer-events: none;
+  transition:
+    opacity 0.6s,
+    visibility 0s 0.6s;
+}
+/* Watch mode: nothing but the night */
+body.watching :is(#hud, #hud-tools, #radio, #hint, #worry-list, #whisper) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+/* Small or short screens: the radio steps aside while a story is open or you just look */
+@media (max-width: 600px), (max-height: 500px) {
+  body.panel-open #radio {
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.panel-open #pad {
+    --above-radio: 0px;
+  }
+}
+
+/* =========================================================================================
+   Loading / error screen, and the line in orbit
+   ========================================================================================= */
+#loader {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.4rem;
+  background: var(--space);
+  transition:
+    opacity 1.2s ease,
+    visibility 1.2s;
+  z-index: 10;
+}
+#loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+.loader-label {
+  margin: 0;
+  max-width: 32ch;
+  padding: 0 16px;
+  font: italic 300 1.6rem var(--voice);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.loader-bar {
+  width: min(220px, 60vw);
+  height: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+.loader-bar span {
+  display: block;
+  height: 100%;
+  background: var(--lamp);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+#loader.error .loader-bar {
+  display: none;
+}
+#loader.error .loader-label {
+  font-size: 1.15rem;
+}
+
+#fade {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14vh 24px 0;
+}
+body:not([data-story='orbit']) .overlay {
+  display: none; /* the orbit line belongs to the orbit only */
+}
+.closing-line {
+  max-width: 22ch;
+  margin: 0;
+  font: italic 300 clamp(1.4rem, 3vw, 2.4rem) / 1.3 var(--voice);
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.85);
+  opacity: 0;
+  animation: fade-in 4s ease 1.5s forwards;
+  animation-play-state: paused;
+}
+body.ready .closing-line {
+  animation-play-state: running;
+}
+.closing-line small {
+  display: block;
+  margin-top: 1.1rem;
+  font: 400 0.84rem var(--ui);
+  font-style: normal;
+  color: var(--text-2);
+}
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* =========================================================================================
+   Accessibility helpers and preferences
+   ========================================================================================= */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reduce motion: no glides, no staged arrivals */
+body.a11y-calm .closing-line {
+  animation: none;
+  opacity: 1;
+}
+body.a11y-calm :is(.tour-ring, .tour-card, .card, #leader line, #leader circle, .bulbs i) {
+  transition: none;
+}
+/* Pause motion: interface animations stop too (2.2.2) */
+body.a11y-still *,
+body.a11y-still *::before,
+body.a11y-still *::after {
+  animation-play-state: paused !important;
+}
+/* Larger text: rem-based, so one root size scales the whole interface (1.4.4) */
+html.a11y-large {
+  font-size: 118.75%;
+}
+/* High contrast (towards 7:1, AAA 1.4.6): solid plates, white edges */
+body.a11y-contrast {
+  --text-2: rgb(255 255 255 / 0.92);
+  --line: rgb(255 255 255 / 0.6);
+  --line-2: rgb(255 255 255 / 0.9);
+  --plate: #07070f;
+  --plate-hover: #1a1a2a;
+  --plate-solid: #07070f;
+}
+body.a11y-contrast .ghost-button:not(.lit, [aria-pressed='true']) {
+  color: #fff;
+}
+body.a11y-contrast :is(.card, .tour-card, .a11y-card, #radio, #inspect, .sr-only-focusable.open) {
+  background: #07070f;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: rgb(255 255 255 / 0.6);
+}
+body.a11y-contrast :is(.panel-caption, .card-progress, .card-sign, .radio-station, .radio-credit, .radio-about) {
+  color: rgb(255 255 255 / 0.92);
+}
+body.a11y-contrast #leader line {
+  stroke: #fff;
+  stroke-width: 2;
+}
+body.a11y-contrast :focus-visible {
+  outline-width: 3px !important;
+}
+
+/* Scrollbars: a thin warm thumb on a clear track, inset from the rounded corners */
+@supports not selector(::-webkit-scrollbar) {
+  .a11y-card,
+  .card,
+  .sr-only-focusable.open {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 194 125 / 0.45) transparent;
+  }
+}
+:is(.a11y-card, .card, .sr-only-focusable.open)::-webkit-scrollbar {
+  width: 10px;
+}
+:is(.a11y-card, .card, .sr-only-focusable.open)::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 14px 0;
+}
+:is(.a11y-card, .card, .sr-only-focusable.open)::-webkit-scrollbar-thumb {
+  background: rgb(255 194 125 / 0.4);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+:is(.a11y-card, .card, .sr-only-focusable.open)::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 194 125 / 0.7);
+}
+:is(.a11y-card, .card, .sr-only-focusable.open)::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* =========================================================================================
+   Smaller screens
+   ========================================================================================= */
+/* Phones, upright or sideways: the radio shrinks to a slim bar (knob, song, next), so the
+   night keeps the screen. The station, song notes and credit stay on larger screens. */
+@media (max-width: 600px), (max-height: 500px) {
+  #radio {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'play meta eq next';
+    column-gap: 10px;
+    width: auto;
+    max-width: min(300px, calc(100vw - var(--edge-l) - var(--edge-r)));
+    padding: 4px 4px 4px 4px;
+  }
+  .radio-station,
+  .radio-credit,
+  #radio.on .radio-about:not(:empty) {
+    display: none;
+  }
+  .radio-title {
+    font-size: 0.98rem;
+    line-height: 1.2;
+  }
+}
+/* Phones: the story card a little tighter */
+@media (max-width: 600px) {
+  .card {
+    padding: 18px 20px 16px;
+  }
+  .panel-title {
+    font-size: 1.5rem;
+  }
+  .panel-quote {
+    font-size: 1.12rem;
+  }
+  #hint {
+    top: 18vh;
+  }
+  .wide-only {
+    display: none;
+  }
+  /* "Show the card" sits above the pad, not under a thumb */
+  body.a11y-pad #show-card {
+    bottom: calc(var(--edge-b) + 184px);
+  }
+  body.card-hidden #pad {
+    --above-radio: 0px;
+  }
+}
+/* The radio steps aside on small screens while you just look, too */
+@media (max-width: 600px), (max-height: 500px) {
+  body.card-hidden #radio {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* Narrow phones: the four tools stand in a column, so the counter keeps its row */
+@media (max-width: 440px) {
+  #hud-tools {
+    flex-direction: column;
+  }
+  #hud {
+    gap: 6px;
+  }
+  #hud .ghost-button:not(.icon-button) {
+    padding: 0 12px;
+  }
+  .hud-count {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .bulbs {
+    gap: 5px;
+  }
+  .bulbs i {
+    width: 7px;
+    height: 7px;
+  }
+}
+/* Down to 320 px: a smaller stick and pad so they never overlap */
 @media (max-width: 360px) {
   #stick {
     --size: 112px;
@@ -1634,5 +1877,38 @@ body[data-story='orbit'] #pad {
   .pad-btn {
     width: 46px;
     height: 46px;
+  }
+  /* the bulbs alone carry the count here; the words stay for screen readers */
+  .count-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #hud .ghost-button:not(.icon-button) {
+    padding: 0 10px;
+  }
+}
+/* Phones held sideways: little height, so the story card tightens up */
+@media (max-height: 500px) {
+  .card {
+    padding: 14px 20px 12px;
+  }
+  .panel-title {
+    font-size: 1.3rem;
+  }
+  .panel-caption {
+    margin-bottom: 8px;
+  }
+  .panel-quote {
+    font-size: 1.05rem;
+  }
+  .card-sign {
+    display: none;
+  }
+  #hint {
+    top: 12vh;
   }
 }

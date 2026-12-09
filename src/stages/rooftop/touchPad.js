@@ -3,13 +3,14 @@
  * default on touch screens):
  *
  *   joystick   bottom left: drag the knob to walk that way, push it to the rim to run.
- *              A second finger can look around anywhere else on the screen at the same time.
- *   look pad   bottom right: ▲ ◀ ▶ ▼ look up, left, right and down (hold to keep turning;
- *              looking down at the wall leans you over it), and Run in the middle.
+ *              A second finger looks around: drag anywhere else on the scene, like a game.
+ *   Run        bottom right: a round thumb button, lit while running.
+ *   look pad   only with the Turn buttons setting: arrows to turn and tilt without dragging
+ *              (hold to keep turning; looking down at the wall leans you over it).
  *
  * WCAG 2.2: the joystick needs a drag, so it is not the only way to do anything (2.5.7):
- * tap the floor to walk, the look buttons need no drag, Run is a toggle (it also makes a
- * tap-to-walk a run). Every button is a real <button> with a name, at least 52 px (2.5.8),
+ * tap the floor to walk, the look arrows need no drag, Run is a toggle (it also makes a
+ * tap-to-walk a run). Every button is a real <button> with a name, at least 46 px (2.5.8),
  * pressable from the keyboard (one step per press). The joystick itself is hidden from
  * assistive tech: everything it does has a keyboard and single-tap equivalent.
  */

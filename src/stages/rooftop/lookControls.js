@@ -103,7 +103,9 @@ export function createLookControls({ camera, canvas, canScroll = () => false, ca
     lastT = performance.now()
     startX = e.clientX
     startY = e.clientY
-    touchAxis = e.pointerType === 'touch' ? null : 'free'
+    // A touch swipe picks one axis, so a sideways look doesn't drift. With the on-screen
+    // controls on, it's a game: drag looks freely, unless an upward swipe can start the journey.
+    touchAxis = e.pointerType === 'touch' && !(prefs.touchControls && !canScroll()) ? null : 'free'
     velYaw = velPitch = 0
     try {
       canvas.setPointerCapture(pointerId)
