@@ -18,6 +18,7 @@ import { createRadio } from '../../radio.js'
 // Resting view: eye level, under the string lights, behind Youssef toward the Nile, turned
 // just enough that the Cairo Tower rises across the water on the left
 const FLOOR_Y = ROOF_HEIGHT + 0.15
+const FOG_DENSITY = 0.00042 // the evening haze over the river, as seen from the roof
 const HOME = {
   position: new THREE.Vector3(0.9, FLOOR_Y + 1.75, 4.3),
   target: new THREE.Vector3(-7.8, FLOOR_Y + 1.45, 2.45),
@@ -177,7 +178,7 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
 
       sky = createSky()
       scene.add(sky.object)
-      scene.fog = new THREE.FogExp2(sky.fogColor, 0.00042)
+      scene.fog = new THREE.FogExp2(sky.fogColor, FOG_DENSITY)
 
       city = createCity()
       scene.add(city.object)
@@ -508,6 +509,10 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         core.setDepthOfField(0, 1)
       } else {
         altitude = 0
+        scene.fog.density = FOG_DENSITY // back on the roof: the evening haze, the usual view
+        camera.near = 0.12
+        camera.far = 12000
+        camera.updateProjectionMatrix()
         hotspots.quiet = watching
         controls.enabled = true // picks up the camera wherever the flight left it
         ui.hud.classList.add('show')
@@ -533,6 +538,18 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         specksRoof = drawables(roof.object, youssef.object)
       }
       altitude = y
+      // Looking down from height you look through less air: the haze thins and the view
+      // reaches the outskirts' lights out toward the horizon (outskirts.js). The near plane
+      // moves out with it, so depth precision holds over the longer view.
+      const up = THREE.MathUtils.smoothstep(y, 40, 700)
+      scene.fog.density = FOG_DENSITY * (1 - 0.8 * up)
+      const far = THREE.MathUtils.lerp(12000, 45000, THREE.MathUtils.smoothstep(y, 40, 500))
+      const near = THREE.MathUtils.lerp(0.12, 1.5, THREE.MathUtils.smoothstep(y, 60, 400))
+      if (far !== camera.far || near !== camera.near) {
+        camera.far = far
+        camera.near = near
+        camera.updateProjectionMatrix()
+      }
       // the sky dome and the Moon ride with the camera, so the horizon stays a horizon
       const follow = THREE.MathUtils.smoothstep(y, 30, 200) // eased in, so they never jump
       sky.object.position.copy(camera.position).multiplyScalar(follow)

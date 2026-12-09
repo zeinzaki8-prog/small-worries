@@ -100,5 +100,34 @@ Phone (375x812, 320x640, 740x360, touch emulated):
 - Pad hidden in: guide, flight, radio close-up, watch mode, List open, story card, orbit; shown with "Just look".
 - Pad follows a taller playing radio (12 px gap kept).
 
-Not verified here: a real iPhone and Android phone, VoiceOver/TalkBack, `screen.orientation`
-behaviour on device, the orbit line after the full flight in this slow preview pane.
+Phone sideways (740x360), clicked one by one:
+- Guide: all 7 steps measured with transitions off; the card never covers its target (it now
+  goes beside the target, narrower if needed, when it fits neither above nor below); Back works.
+- List opens, pad steps aside; "The radio" opens the close-up; Power knob turns the radio on;
+  "Back to the roof" closes it and the pad returns.
+- Next song changes the song. Story card fits with both buttons; "Just look" hides it,
+  "Show the card" brings it back, "Back to the roof" closes it (after the camera settles: the
+  preview ran at 1.5 fps here, so each glide took about 11 s).
+- Watch mode in (pad hidden, plates fade) and out with a tap. Highlight colour Blue, then Warm.
+- Upright: "Stay upright anyway" pressed; the screen goes and stays gone for the visit.
+- Unlock: "Skip to the sky", then "Stay a while" (focus moves to "Look up"). On short screens
+  the unlock line now sits under the top row instead of over it.
+
+Not clicked: high contrast on a story card (seen on the roof only); the orbit line after a
+full flight in this pane. Not verified: a real iPhone and Android phone, VoiceOver/TalkBack.
+
+## Added after the gate first ran (user requests)
+
+- Outskirts (`outskirts.js`): one mesh, one draw call, discards over the modelled city and
+  the Nile. Greater Cairo's street grid, lit windows, ring road and arterials out to 42 km;
+  averages to a glow once a pixel spans blocks (no shimmer). Haze thins with height and the
+  far plane extends while flying; both reset on landing. Frame cost not measured: this pane
+  renders at 1.5 fps, so only `?perf` on a real GPU can say.
+- The Nile from above: a warm fringe along both banks and faint sky on the ripples (it was a
+  black slab).
+- Flight sound (`ambience.js`): wind rush, buffeting roar in the cloud, a faint drone above
+  it, following scroll position and speed; on the City sounds switch like the rest.
+  Measured offline: city -43.6 dBFS, brisk climb about -38.8, cloud about -36.5.
+- make-interfaces-feel-better pass: font smoothing, concentric radius on the tools plate,
+  exits quicker than entrances on the story card, `text-wrap: pretty` on short text, play
+  triangle optically centred.

@@ -59,6 +59,10 @@
   display: none !important; /* a component's own display never brings a hidden one back */
 }
 
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 html,
 body,
 #scene {
@@ -250,7 +254,7 @@ body.ready #scene {
 #hud-tools .ghost-button {
   background: transparent;
   border-color: transparent;
-  border-radius: calc(var(--r-m) - 4px);
+  border-radius: calc(var(--r-m) - 3px); /* concentric: the plate's radius less its padding */
   color: var(--text-2);
 }
 @media (hover: hover) {
@@ -445,6 +449,13 @@ body.card-hidden #vignette {
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
   opacity: 0;
   transform: translateY(16px);
+  /* leaving: quick and quiet */
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+}
+#panel.open .card {
+  /* arriving: unhurried, settling softly */
   transition:
     opacity 0.45s ease,
     transform 0.55s var(--ease);
@@ -815,6 +826,14 @@ body:not(.a11y-calm) #radio.on .radio-eq i:nth-child(3) {
   margin: 0 0 14px;
   font: 300 0.94rem/1.6 var(--ui);
   color: var(--text-2);
+  text-wrap: pretty;
+}
+.panel-caption,
+.a11y-desc,
+.rotate-body,
+.radio-title,
+#whisper {
+  text-wrap: pretty;
 }
 .tour-body strong {
   font-weight: 500;
@@ -942,11 +961,16 @@ body.panel-open #hint {
   background: var(--plate);
   border-radius: var(--r-s);
 }
+.hint-scroll {
+  position: relative;
+}
+/* the cue hangs just below its label, pointing the way */
 .hint-cue {
-  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
   width: 1px;
   height: 30px;
-  margin: 8px auto 0;
   background: linear-gradient(var(--text-2), transparent);
 }
 body:not(.a11y-calm) .hint-cue {
@@ -1709,7 +1733,8 @@ body.a11y-calm .closing-line {
   animation: none;
   opacity: 1;
 }
-body.a11y-calm :is(.tour-ring, .tour-card, .card, #leader line, #leader circle, .bulbs i) {
+body.a11y-calm :is(.tour-ring, .tour-card, .card, #leader line, #leader circle, .bulbs i),
+body.a11y-calm #panel .card {
   transition: none;
 }
 /* Pause motion: interface animations stop too (2.2.2) */
@@ -1909,6 +1934,12 @@ body.a11y-contrast :focus-visible {
     display: none;
   }
   #hint {
-    top: 12vh;
+    top: calc(var(--edge-t) + 54px); /* just under the top row, never over it */
+  }
+  .hint-line {
+    font-size: 1.5rem;
+  }
+  .hint-actions {
+    margin-top: 0.8rem;
   }
 }

@@ -6,9 +6,20 @@
  *   breeze   wind off the river, a whistle that comes and goes in gusts
  *   horns    Cairo's horns, short two-tone beeps far off, now and then a double
  *
+ * And the journey up (setFlight, from the scroll position and its speed):
+ *
+ *   rush     wind tearing past: a band of noise that rises in pitch and level with speed,
+ *            swinging slowly between the ears
+ *   roar     a low rumble under it, buffeting hard inside the cloud
+ *   hush     above the cloud it all thins away to a faint, deep drone: the quiet of height
+ *
  * Everything sits low in the mix under the radio. It never starts on its own: only the
  * speaker button turns it on (and the choice is remembered for next time).
  */
+const smooth = (a, b, x) => {
+  const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
+  return t * t * (3 - 2 * t)
+}
 const STORAGE_KEY = 'small-worries:city-sound'
 
 export function createAmbience() {
@@ -19,6 +30,8 @@ export function createAmbience() {
   let started = false
   let hornTimer = 0
   let hornOut = null
+  let fly = null // the flight's nodes (build)
+  const flyTarget = {} // last values sent, so each frame only touches what changed
   const listeners = new Set()
 
   function wanted() {
@@ -129,6 +142,47 @@ export function createAmbience() {
     hornTone.connect(echo).connect(feedback).connect(echo)
     echo.connect(master)
     hornOut = hornBus
+
+    // The flight has its own bus: the city's fades as you rise, this one takes over
+    const flyOut = ctx.createGain()
+    flyOut.gain.value = 0
+    flyOut.connect(ctx.destination)
+    const rushBand = ctx.createBiquadFilter()
+    rushBand.type = 'bandpass'
+    rushBand.frequency.value = 500
+    rushBand.Q.value = 0.7
+    const rushGain = ctx.createGain()
+    rushGain.gain.value = 0
+    const rushPan = ctx.createStereoPanner()
+    loop(noise, 0.7).connect(rushBand).connect(rushGain).connect(rushPan).connect(flyOut)
+    wander(rushPan.pan, -0.45, 0.45, 2, 5)
+    const roarTone = ctx.createBiquadFilter()
+    roarTone.type = 'lowpass'
+    roarTone.frequency.value = 240
+    const buffet = ctx.createGain() // the cloud's turbulence: quick, uneven swells
+    buffet.gain.value = 1
+    const roarGain = ctx.createGain()
+    roarGain.gain.value = 0
+    loop(noise, 3.1).connect(roarTone).connect(buffet).connect(roarGain).connect(flyOut)
+    const droneGain = ctx.createGain()
+    droneGain.gain.value = 0
+    droneGain.connect(flyOut)
+    for (const f of [55, 82.7]) {
+      const o = ctx.createOscillator()
+      o.frequency.value = f
+      o.connect(droneGain)
+      o.start()
+    }
+    fly = { out: flyOut, rushBand, rushGain, roarGain, buffet, droneGain }
+  }
+
+  // Turbulence while inside the cloud: swells every fraction of a second
+  let buffeting = 0
+  function buffetStep() {
+    if (!fly || buffeting <= 0) return
+    const depth = 0.65 * buffeting
+    fly.buffet.gain.setTargetAtTime(1 - depth + Math.random() * depth * 1.6, ctx.currentTime, 0.06 + Math.random() * 0.08)
+    setTimeout(buffetStep, 120 + Math.random() * 260)
   }
 
   function horn() {
@@ -204,6 +258,39 @@ export function createAmbience() {
     },
     get started() {
       return started
+    },
+    /**
+     * The journey's sound. p: scroll position (0 roof ... 0.4 inside the cloud ... 1 orbit);
+     * speed: how fast it is moving (0 still, 1 a brisk scroll).
+     */
+    setFlight(p, speed) {
+      if (!fly) return
+      const s = Math.min(speed, 1.5)
+      const climb = smooth(0.06, 0.18, p) * (1 - smooth(0.56, 0.74, p)) // over the city, up to the top of the cloud
+      const cloud = smooth(0.33, 0.37, p) * (1 - smooth(0.46, 0.52, p)) // inside it
+      const space = smooth(0.55, 0.8, p) // above it all
+      const want = {
+        out: on ? 0.32 : 0,
+        // measured against the city (-44 dBFS): a brisk climb about 5 dB over it, the cloud 7
+        rush: climb * (0.12 + 0.88 * s) * 2.2 + cloud * 0.6,
+        pitch: 380 + 950 * s + 450 * cloud - 150 * space,
+        roar: climb * (0.15 + 0.55 * s) * 0.6 + cloud * 0.4,
+        drone: space * (1 - smooth(0.95, 1, p) * 0.4) * 0.035,
+      }
+      const t = ctx.currentTime
+      const set = (key, param, value, tau) => {
+        if (Math.abs((flyTarget[key] ?? -1) - value) < 0.004 * Math.max(1, value)) return
+        flyTarget[key] = value
+        param.setTargetAtTime(value, t, tau)
+      }
+      set('out', fly.out.gain, want.out, on ? 0.4 : 0.15)
+      set('rush', fly.rushGain.gain, want.rush, 0.25)
+      set('pitch', fly.rushBand.frequency, want.pitch, 0.35)
+      set('roar', fly.roarGain.gain, want.roar, 0.3)
+      set('drone', fly.droneGain.gain, want.drone, 1.5)
+      const wasBuffeting = buffeting > 0
+      buffeting = cloud * Math.min(1, 0.4 + s)
+      if (buffeting > 0 && !wasBuffeting) buffetStep()
     },
     /** 1 on the roof, 0 in orbit */
     setLevel(v) {

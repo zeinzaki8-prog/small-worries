@@ -139,6 +139,8 @@ async function boot() {
   // The scene keeps its own clock so "Pause motion" can stop it (WCAG 2.2.2) while anything
   // the visitor does (looking, walking, camera glides, the radio's knobs) runs in real time
   let sceneT = 0
+  let lastScroll = timeline.value
+  let flySpeed = 0
   core.renderer.setAnimationLoop(() => {
     const rawDt = clock.getDelta()
     core.adapt(rawDt)
@@ -150,6 +152,14 @@ async function boot() {
     const flying = flight.update(dt, sceneT)
     // The radio lives on the roof: it fades out as you rise and back in as you return
     ambience.setLevel(1 - THREE.MathUtils.smoothstep(timeline.value, 0.12, 0.5))
+    // ...and the wind takes over: how fast the journey moves sets how hard it rushes past
+    // (a glide covers 1/20 of the way a second; a brisk scroll a little more)
+    if (dt > 0) {
+      const rate = Math.abs(timeline.value - lastScroll) / dt / 0.05
+      flySpeed += (rate - flySpeed) * (1 - Math.exp(-dt * 4))
+      lastScroll = timeline.value
+      ambience.setFlight(timeline.value, flySpeed)
+    }
     const radio = rooftop.radio
     if (radio) {
       radio.setSceneLevel(1 - THREE.MathUtils.smoothstep(timeline.value, 0.12, 0.5))

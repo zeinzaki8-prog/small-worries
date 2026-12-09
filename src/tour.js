@@ -121,13 +121,28 @@ export function createTour({ hotspots, onStart, onEnd }) {
       ring.style.width = `${r.w}px`
       ring.style.height = `${r.h}px`
       ring.classList.toggle('round', r.round)
-      // Card below the target if there's room, otherwise above it
+      // Card below the target if there's room, otherwise above it, otherwise beside it (phones
+      // on their side are too short for either), so it never covers what it points at
       const below = r.y + r.h + 14
       const above = r.y - 14 - ch
-      const y = below + ch < innerHeight - margin ? below : Math.max(margin, above)
-      const x = Math.min(Math.max(r.x + r.w / 2 - cw / 2, margin), innerWidth - cw - margin)
+      let x = Math.min(Math.max(r.x + r.w / 2 - cw / 2, margin), innerWidth - cw - margin)
+      let y
+      let width = ''
+      if (below + ch < innerHeight - margin) y = below
+      else if (above >= margin) y = above
+      else {
+        y = Math.min(Math.max(r.y + r.h / 2 - ch / 2, margin), innerHeight - ch - margin)
+        const roomR = innerWidth - margin - (r.x + r.w + 14)
+        const roomL = r.x - 14 - margin
+        const room = Math.max(roomR, roomL)
+        const w = Math.min(cw, Math.max(220, Math.floor(room))) // narrower if neither side fits it
+        if (w < cw || card.style.width) width = `${w}px`
+        x = roomR >= roomL ? r.x + r.w + 14 : Math.max(margin, r.x - 14 - w)
+      }
+      if (card.style.width !== width) card.style.width = width
       card.style.transform = `translate(${x}px, ${y}px)`
     } else {
+      if (card.style.width) card.style.width = ''
       card.style.transform = `translate(${(innerWidth - cw) / 2}px, ${Math.max(margin, (innerHeight - ch) / 2)}px)`
     }
     raf = requestAnimationFrame(layout)

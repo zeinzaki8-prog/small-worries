@@ -4,6 +4,7 @@ import { createCairoTower } from './tower.js'
 import { createNileLife } from './nile.js'
 import { createCorniche, PAVEMENT_EDGE, GROUND_EDGE } from './corniche.js'
 import { MOON_DIRECTION } from './sky.js'
+import { createOutskirts } from './outskirts.js'
 import { createReflections, createMovingReflections, updateReflections, createFeluccas, createPalms, createMosque, createRoofClutter, createSigns } from './cairo.js'
 
 /*
@@ -16,6 +17,8 @@ import { createReflections, createMovingReflections, updateReflections, createFe
  */
 export const RIVER = { east: -70, west: -620 }
 export const ROOF_HEIGHT = 24
+// The modelled city's ground (its blocks reach x -3200..2200, z ±2600): outskirts.js beyond
+const MODELLED = { x0: -3300, x1: 2300, z0: -2700, z1: 2700 }
 // Artistic licence: the real tower is ~5 km upriver on Gezira. Brought closer and across
 // the water so it stands in the resting view, left of Youssef, like it would in a postcard.
 export const TOWER = { x: -900, z: 83 }
@@ -282,6 +285,15 @@ const waterFragment = /* glsl */ `
     col += vec3(1.0, 0.62, 0.3) * colsW * colsW * broken * nearWest * nearWest * 0.22 * fromRoof;
     col += vec3(1.0, 0.7, 0.4) * colsE * colsE * broken * nearEast * 0.1 * fromRoof;
 
+    // Seen from above, the water would be a black slab: instead the city's glow lies along
+    // both banks and the orange sky over Cairo catches on the ripples
+    float fromAbove = smoothstep(60.0, 400.0, cameraPosition.y);
+    if (fromAbove > 0.0) {
+      float banks = exp(-(p.x - uBanks.y) / 32.0) + exp(-(uBanks.x - p.x) / 24.0); // a fringe, not a wash
+      float ripple = 0.6 + 0.8 * smoothstep(0.7, 1.4, h0);
+      col += (vec3(1.0, 0.55, 0.25) * 0.06 * banks * (0.4 + 0.6 * broken) + vec3(0.0035, 0.0026, 0.0055) * ripple) * fromAbove;
+    }
+
     gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -464,15 +476,18 @@ export function createCity({ seed = 3 } = {}) {
   // Ground on both banks (dark, so lights carry the scene). Ours starts where the paving
   // ends, under the front row: the promenade, road and pavements are their own surfaces,
   // and a ground plane a few centimetres under them flickers through in the distance.
+  // The modelled ground covers the modelled city; beyond it, the outskirts carry the lights
+  // on to the horizon (outskirts.js). The two never overlap, so nothing flickers between them.
   const groundMat = toon('#2a2522')
-  const east = new THREE.Mesh(new THREE.PlaneGeometry(6000, 9000), groundMat)
+  const east = new THREE.Mesh(new THREE.PlaneGeometry(MODELLED.x1 - GROUND_EDGE, MODELLED.z1 - MODELLED.z0), groundMat)
   east.rotation.x = -Math.PI / 2
-  east.position.set(GROUND_EDGE + 3000, 0, 0)
-  const west = new THREE.Mesh(new THREE.PlaneGeometry(6000, 9000), groundMat)
+  east.position.set((GROUND_EDGE + MODELLED.x1) / 2, 0, 0)
+  const west = new THREE.Mesh(new THREE.PlaneGeometry(RIVER.west - MODELLED.x0, MODELLED.z1 - MODELLED.z0), groundMat)
   west.rotation.x = -Math.PI / 2
-  west.position.set(RIVER.west - 3000, 0, 0)
+  west.position.set((RIVER.west + MODELLED.x0) / 2, 0, 0)
   east.receiveShadow = true
   group.add(east, west)
+  group.add(createOutskirts({ hole: MODELLED, river: RIVER, riverLength: 4500, cornicheLength: 8968 / 2, bandEast: GROUND_EDGE }))
 
   const buildings = createBuildings(rng)
   group.add(buildings.mesh)
