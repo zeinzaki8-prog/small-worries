@@ -160,6 +160,60 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
     return w ? `Close-up on the roof: ${w.title.toLowerCase()}. ${w.caption}` : ROOF_LABEL
   }
 
+  // --- The opening shot (main.js) ---------------------------------------------------------
+  // Cairo from the air while the title is up, drifting slowly; then, on "Come down to the
+  // roof", one long glide down onto the roof beside Youssef, where the look controls take
+  // over exactly where it ends. The haze, view distance and the rest follow the height, as
+  // on the flight (setAltitude).
+  const AERIAL = { p: new THREE.Vector3(430, 255, 170), t: new THREE.Vector3(-640, 20, 40) }
+  const INTRO_SECONDS = 7.5
+  let intro = null // { phase: 'hold' | 'down', t, k, from, home: { p, q } }
+  const introLook = new THREE.Vector3()
+  const introQ = new THREE.Quaternion()
+  const smoother = (k) => k * k * k * (k * (k * 6 - 15) + 10)
+
+  function introPose(dt) {
+    intro.t += dt
+    if (intro.phase === 'hold') {
+      const t = intro.t
+      const drift = prefs.reduceMotion ? 0 : 1
+      camera.position.set(
+        AERIAL.p.x + Math.sin(t * 0.06) * 28 * drift,
+        AERIAL.p.y + Math.sin(t * 0.045) * 8 * drift,
+        AERIAL.p.z + Math.cos(t * 0.05) * 34 * drift - 34 * drift,
+      )
+      camera.lookAt(AERIAL.t)
+    } else {
+      intro.k = Math.min(1, intro.k + dt / INTRO_SECONDS)
+      const e = smoother(intro.k)
+      // a curve that swoops in from above and behind him, arriving level
+      const { from, home } = intro
+      const c = intro.control
+      const a = 1 - e
+      camera.position.set(
+        a * a * from.x + 2 * a * e * c.x + e * e * home.p.x,
+        a * a * from.y + 2 * a * e * c.y + e * e * home.p.y,
+        a * a * from.z + 2 * a * e * c.z + e * e * home.p.z,
+      )
+      introLook.lerpVectors(AERIAL.t, HOME.target, Math.pow(e, 0.7)) // the eye turns a little before the body
+      camera.lookAt(introLook)
+      // the last stretch settles onto the exact view the controls will pick up
+      if (e > 0.85) camera.quaternion.slerp(home.q, (e - 0.85) / 0.15)
+    }
+    stage.setAltitude(camera.position.y)
+    if (intro.phase === 'down' && intro.k >= 1) {
+      camera.position.copy(intro.home.p)
+      camera.quaternion.copy(intro.home.q)
+      stage.setAltitude(camera.position.y)
+      const done = intro.onDone
+      intro = null
+      controls.enabled = true // picks up the camera exactly here
+      hotspots.enabled = true
+      ui.hud.inert = ui.hudTools.inert = ui.radio.inert = false
+      done?.()
+    }
+  }
+
   function setWatching(on) {
     if (on === watching || (on && hotspots?.busy)) return
     watching = on
@@ -456,9 +510,36 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
       core.setDepthOfField(0, 1)
     },
 
+    /** The opening: the camera up over the city, nothing on the roof answering yet */
+    startIntro() {
+      intro = { phase: 'hold', t: 0, k: 0, home: { p: camera.position.clone(), q: camera.quaternion.clone() } }
+      controls.enabled = false
+      hotspots.enabled = false
+      ui.hud.inert = ui.hudTools.inert = ui.radio.inert = true
+      introPose(0)
+    },
+    /** "Come down to the roof": the glide down (or a cut, with Reduce motion); then onDone */
+    playIntro(onDone) {
+      if (!intro) return onDone?.()
+      intro.onDone = onDone
+      intro.phase = 'down'
+      intro.from = camera.position.clone()
+      intro.control = intro.home.p.clone().add(new THREE.Vector3(150, 70, 60))
+      if (prefs.reduceMotion) intro.k = 1
+      introPose(0)
+    },
+    /** While gliding down: where the wind should be (as a scroll position) and how hard */
+    get introSound() {
+      if (intro?.phase !== 'down') return null
+      const k = intro.k
+      const pace = 30 * k * k * (1 - k) * (1 - k) // the ease's speed, 0 at both ends, 1.875 at its peak
+      return { p: 0.06 + 0.24 * THREE.MathUtils.clamp((camera.position.y - 27) / 230, 0, 1), speed: pace / 1.875 }
+    },
+
     /** dt, t: the scene's clock (stops while motion is paused); realDt: wall time */
     update(dt, t, realDt = dt) {
       fitView()
+      if (intro) introPose(realDt)
       if (!flying) {
         const label = describe()
         if (label !== spokenLabel) canvas.setAttribute('aria-label', (spokenLabel = label))
@@ -483,7 +564,7 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
     },
 
     idleCamera(dt) {
-      if (flying) return
+      if (flying || intro) return
       if (!hotspots.busy) controls.update(dt)
     },
 

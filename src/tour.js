@@ -158,7 +158,7 @@ export function createTour({ hotspots, onStart, onEnd }) {
     body.innerHTML = s.body
     nextBtn.textContent = s.next ?? 'Next'
     backBtn.hidden = i === 0
-    skipBtn.textContent = i === STEPS.length - 1 ? 'Close' : 'Skip intro'
+    skipBtn.textContent = i === STEPS.length - 1 ? 'Close' : 'Skip the guide'
     gesture.hidden = !s.gesture
     ;[...dots.children].forEach((d, k) => d.classList.toggle('on', k === i))
     root.dataset.step = i

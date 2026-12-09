@@ -28,7 +28,10 @@ async function boot() {
 
   const core = createRenderer(canvas)
   const timeline = createTimeline()
-  const story = createStory('explore') // the "enter" screen (intro) arrives in build step 7
+  // The opening (title, then Cairo from the air, then down to the roof). Skipped for ?debug,
+  // ?perf and ?nointro, which want the roof straight away.
+  const withIntro = !debug && !params.has('perf') && !params.has('nointro')
+  const story = createStory(withIntro ? 'intro' : 'explore')
   document.body.dataset.story = story.state
 
   // Rooftop first: it's what people see, so it's the only thing we wait for.
@@ -46,6 +49,7 @@ async function boot() {
     active.enter()
   }
   setActive(rooftop)
+  if (withIntro) rooftop.startIntro()
 
   // Space loads quietly in the background while the visitor explores the roof
   const space = createSpaceStage({ core, canvas, debug })
@@ -125,9 +129,34 @@ async function boot() {
   // Accessibility settings (the person-in-a-circle button, top left)
   createA11yPanel()
 
-  // First visit (or ?tour): a short guide to what to do, once the loader has faded
+  // First visit (or ?tour): a short guide to what to do, once you're on the roof
   const tour = createTour({ hotspots: rooftop.hotspots })
-  if (!debug && (!tour.seen || params.has('tour'))) setTimeout(tour.open, prefs.reduceMotion ? 200 : 1600)
+  const guide = () => !debug && (!tour.seen || params.has('tour')) && setTimeout(tour.open, prefs.reduceMotion ? 200 : 1200)
+
+  // The opening: "Come down to the roof" (that press also wakes the audio for the wind)
+  const intro = document.getElementById('intro')
+  const begin = intro.querySelector('.intro-begin')
+  intro.querySelector('.intro-a11y').addEventListener('click', () => document.getElementById('a11y-open').click())
+  if (withIntro) {
+    begin.disabled = false
+    if (rotate.hidden) begin.focus({ preventScroll: true }) // (the turn-sideways screen keeps it)
+    begin.addEventListener(
+      'click',
+      () => {
+        ambience.prime()
+        intro.classList.add('leaving')
+        rooftop.playIntro(() => {
+          story.go('explore') // the roof's interface fades in
+          intro.hidden = true
+          guide()
+        })
+      },
+      { once: true },
+    )
+  } else {
+    intro.hidden = true
+    guide()
+  }
 
   // The journey: roof → city → through the clouds → orbit, and back down (transition/flight.js)
   const flight = createFlight({ core, timeline, story, rooftop, space, canvas, setActive, isSpaceReady: () => spaceReady })
@@ -160,7 +189,8 @@ async function boot() {
       const rate = Math.abs(timeline.value - lastScroll) / dt / 0.05
       flySpeed += (rate - flySpeed) * (1 - Math.exp(-dt * 4))
       lastScroll = timeline.value
-      ambience.setFlight(timeline.value, flySpeed)
+      const down = rooftop.introSound // gliding down in the opening: the wind follows the camera
+      ambience.setFlight(down ? down.p : timeline.value, down ? down.speed : flySpeed)
     }
     const radio = rooftop.radio
     if (radio) {

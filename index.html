@@ -30,10 +30,24 @@
     <h1 class="visually-hidden">Small Worries: an evening on a Cairo rooftop</h1>
     <canvas id="scene" aria-label="A rooftop in Cairo at night, looking over the Nile. A young man stands at the edge." role="img"></canvas>
 
-    <div id="loader" role="status" aria-live="polite">
-      <p class="loader-label">Small Worries</p>
-      <div class="loader-bar" aria-hidden="true"><span></span></div>
-    </div>
+    <!-- The opening: a title over the dark while the city loads (its bulbs light with the
+         loading), then the dark lifts on Cairo from the air. "Come down to the roof" glides
+         the camera down to Youssef (main.js, rooftop/index.js). Also the error screen. -->
+    <section id="intro" aria-label="Small Worries">
+      <div class="intro-veil" aria-hidden="true"></div>
+      <div class="intro-content">
+        <p class="intro-ar" lang="ar" dir="rtl">هموم صغيرة</p>
+        <p class="intro-title">Small Worries</p>
+        <span class="bulbs intro-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <p class="intro-line">One night on a Cairo roof, and a long way up.</p>
+        <p class="intro-status" role="status" aria-live="polite">Lighting up the city</p>
+        <div class="intro-actions">
+          <button class="intro-begin ghost-button lit" disabled>Come down to the roof</button>
+          <button class="intro-a11y" aria-haspopup="dialog">Accessibility settings</button>
+        </div>
+        <p class="intro-note">Best with sound on.</p>
+      </div>
+    </section>
 
     <!-- Rooftop UI: tools on the left, progress on the right -->
     <div id="hud-tools" class="hud-side" role="group" aria-label="Roof tools">
@@ -204,7 +218,7 @@
         <div class="tour-gesture" aria-hidden="true" hidden><span></span></div>
         <div class="tour-actions">
           <span class="tour-dots" aria-hidden="true"></span>
-          <button class="tour-skip">Skip intro</button>
+          <button class="tour-skip">Skip the guide</button>
           <button class="tour-back ghost-button">Back</button>
           <button class="tour-next ghost-button lit">Next</button>
         </div>

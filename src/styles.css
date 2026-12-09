@@ -210,7 +210,8 @@ body.ready #scene {
 }
 /* Quiet text buttons (skip the guide, reset settings) */
 .tour-skip,
-.a11y-reset {
+.a11y-reset,
+.intro-a11y {
   min-height: 44px;
   padding: 0 4px;
   background: none;
@@ -224,7 +225,8 @@ body.ready #scene {
   transition: color var(--t) var(--ease);
 }
 .tour-skip:hover,
-.a11y-reset:hover {
+.a11y-reset:hover,
+.intro-a11y:hover {
   color: var(--text);
   text-decoration-color: currentColor;
 }
@@ -1620,52 +1622,169 @@ body.watching :is(#hud, #hud-tools, #radio, #hint, #worry-list, #whisper) {
 }
 
 /* =========================================================================================
-   Loading / error screen, and the line in orbit
+   The opening: a title card, like the first shot of a film. Over the dark while the city
+   loads (the bulbs light with it), then the dark lifts on Cairo from the air and the title
+   holds in the corner until you come down to the roof. Also the error screen.
    ========================================================================================= */
-#loader {
+#intro {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1.4rem;
-  background: var(--space);
-  transition:
-    opacity 1.2s ease,
-    visibility 1.2s;
   z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--edge-t) var(--edge-r) calc(var(--edge-b) + 5vh) calc(var(--edge-l) + 4vw);
 }
-#loader.hidden {
+/* the dark before the city is ready */
+.intro-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--space);
+  transition: opacity 2.6s ease 0.3s;
+}
+#intro.ready .intro-veil {
   opacity: 0;
-  visibility: hidden;
 }
-.loader-label {
+/* why the gradient: the title sits on the city's lights, so the corner it's in is darkened
+   (text keeps 5:1 over the brightest windows behind it) */
+#intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 0% 100%, rgb(2 3 10 / 0.86) 0%, rgb(2 3 10 / 0.62) 42%, transparent 76%);
+  transition: opacity 1.6s ease;
+}
+.intro-content {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  max-width: 38rem;
+  transition:
+    opacity 0.9s ease,
+    transform 1.1s var(--ease);
+}
+.intro-ar {
   margin: 0;
-  max-width: 32ch;
-  padding: 0 16px;
-  font: italic 300 1.6rem var(--voice);
-  letter-spacing: 0.02em;
-  text-align: center;
+  font: 700 1.5rem/1.2 var(--kufi);
+  color: var(--lamp);
 }
-.loader-bar {
-  width: min(220px, 60vw);
+.intro-title {
+  margin: 0.05em 0 0.3em;
+  font: 300 clamp(3rem, 8vw, 6.5rem) / 0.95 var(--voice);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+/* the string of lights: they come on as the city loads */
+.intro-bulbs {
+  gap: 11px;
+  height: 22px;
+  margin: 0 0 18px;
+}
+.intro-bulbs i {
+  width: 10px;
+  height: 10px;
+}
+.intro-line {
+  margin: 0 0 1.4rem;
+  max-width: 30ch;
+  font: italic 300 clamp(1.15rem, 2vw, 1.45rem) / 1.4 var(--voice);
+  color: var(--text); /* full strength: 4.6:1 even over a bright window behind the shade */
+  text-wrap: pretty;
+}
+.intro-status {
+  min-height: 1.3em;
+  margin: 0 0 0.6rem;
+  font: 400 0.84rem var(--ui);
+  color: var(--text-2);
+}
+#intro.ready .intro-status {
+  position: absolute;
+  width: 1px;
   height: 1px;
-  background: var(--line);
   overflow: hidden;
+  clip-path: inset(50%); /* "Ready." is for screen readers; the button says it to everyone else */
 }
-.loader-bar span {
-  display: block;
-  height: 100%;
-  background: var(--lamp);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.4s ease;
+.intro-actions,
+.intro-note {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.8s ease 1.4s,
+    transform 0.9s var(--ease) 1.4s;
 }
-#loader.error .loader-bar {
+#intro.ready .intro-actions,
+#intro.ready .intro-note {
+  opacity: 1;
+  transform: none;
+}
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+}
+.intro-begin {
+  min-height: 50px;
+  padding: 0 24px;
+  font-size: 0.95rem;
+}
+.intro-note {
+  margin: 14px 0 0;
+  font: 400 0.8rem var(--ui);
+  color: var(--text-2);
+}
+/* Coming down: the title lifts away and the corner's shade with it */
+#intro.leaving {
+  pointer-events: none;
+}
+#intro.leaving .intro-content {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+#intro.leaving::before {
+  opacity: 0;
+}
+/* Something went wrong: the message in place of the button */
+#intro.error .intro-status {
+  max-width: 34ch;
+  font-size: 0.98rem;
+  color: var(--text);
+}
+#intro.error :is(.intro-actions, .intro-note) {
   display: none;
 }
-#loader.error .loader-label {
-  font-size: 1.15rem;
+#intro.error .intro-bulbs {
+  opacity: 0.35;
+}
+/* While the title is up, the roof's own interface waits */
+body[data-story='intro'] :is(#hud, #hud-tools, #radio, #pad, .turn-btn, #hint, #worry-list, #whisper) {
+  visibility: hidden;
+  opacity: 0;
+}
+body.a11y-calm :is(.intro-veil, .intro-content, .intro-actions, .intro-note),
+body.a11y-calm #intro::before {
+  transition-duration: 0.3s;
+  transition-delay: 0s;
+}
+@media (max-height: 500px) {
+  #intro {
+    padding-bottom: var(--edge-b);
+  }
+  .intro-ar {
+    font-size: 1.1rem;
+  }
+  .intro-title {
+    font-size: 2.7rem;
+  }
+  .intro-bulbs {
+    margin-bottom: 10px;
+  }
+  .intro-line {
+    margin-bottom: 0.8rem;
+    font-size: 1.05rem;
+  }
+  .intro-note {
+    display: none;
+  }
 }
 
 #fade {
