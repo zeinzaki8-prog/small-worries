@@ -93,7 +93,7 @@ export function createOutskirts({ hole, river, riverLength, cornicheLength, band
           float street = line * lamps * (0.45 + 0.55 * block) + windows * (1.0 - line) + step(0.97, block) * 0.2;
           // dark patches: parks, cemeteries, farmland, the edge of the desert (two scales of
           // noise, so they're ragged rather than round)
-          float unlit = smoothstep(0.24, 0.46, vnoise(xz / 2400.0 + 3.7) * 0.7 + vnoise(xz / 700.0 - 5.1) * 0.3);
+          float unlit = mix(0.3, 1.0, smoothstep(0.2, 0.42, vnoise(xz / 1300.0 + 3.7) * 0.7 + vnoise(xz / 420.0 - 5.1) * 0.3)); // dimmer, never a hole
           // some districts brighter than others
           float bright = 0.55 + 0.75 * vnoise(xz / 1500.0 + 21.0);
           // once a pixel spans whole blocks, their average glow (no shimmer)
@@ -107,8 +107,8 @@ export function createOutskirts({ hole, river, riverLength, cornicheLength, band
           roads = max(roads, 1.0 - smoothstep(0.0, soft, abs(dot(xz, vec2(0.8, 0.6)) - 900.0)));
           roads = max(roads, 1.0 - smoothstep(0.0, soft, abs(dot(xz, vec2(-0.45, 0.89)) + 400.0)));
           roads = max(roads, 1.0 - smoothstep(0.0, soft, abs(dot(xz, vec2(0.98, -0.2)) - 6200.0)));
-          lights += roads * cover * 1.4 * (0.35 + 0.65 * exp(-r / 25000.0));
-          col = vec3(0.018, 0.014, 0.012) + vec3(1.0, 0.52, 0.2) * lights * urban * 1.35;
+          lights += roads * cover * 0.8 * exp(-r / 14000.0);
+          col = vec3(0.012, 0.01, 0.01) + vec3(1.0, 0.52, 0.2) * lights * urban * 0.75; // street glow under the blocks
         }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>

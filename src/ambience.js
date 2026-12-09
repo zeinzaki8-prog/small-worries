@@ -13,9 +13,12 @@
  *   roar     a low rumble under it, buffeting hard inside the cloud
  *   hush     above the cloud it all thins away to a faint, deep drone: the quiet of height
  *
- * Everything sits low in the mix under the radio. It never starts on its own: only the
- * speaker button turns it on (and the choice is remembered for next time).
+ * The city sits low in the mix under the radio and never starts on its own: only the
+ * speaker button turns it on (and the choice is remembered for next time). The flight's
+ * wind plays by default, from the first time the visitor taps or presses a key (browsers
+ * allow no sound before that), and has its own switch in the accessibility panel.
  */
+import { prefs } from './prefs.js'
 const smooth = (a, b, x) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
   return t * t * (3 - 2 * t)
@@ -234,6 +237,12 @@ export function createAmbience() {
     get on() {
       return on
     },
+    /** Call from the first user gesture: wakes the audio (city still silent) for the flight */
+    async prime() {
+      if (!ctx) build()
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
+      return ctx.state === 'running'
+    },
     /** Call from a user gesture. Respects a remembered "off" unless force is set. */
     async start(force = false) {
       if (!force && !wanted()) return
@@ -270,7 +279,7 @@ export function createAmbience() {
       const cloud = smooth(0.33, 0.37, p) * (1 - smooth(0.46, 0.52, p)) // inside it
       const space = smooth(0.55, 0.8, p) // above it all
       const want = {
-        out: on ? 0.32 : 0,
+        out: prefs.flightSound ? 0.32 : 0,
         // measured against the city (-44 dBFS): a brisk climb about 5 dB over it, the cloud 7
         rush: climb * (0.12 + 0.88 * s) * 2.2 + cloud * 0.6,
         pitch: 380 + 950 * s + 450 * cloud - 150 * space,
@@ -283,7 +292,7 @@ export function createAmbience() {
         flyTarget[key] = value
         param.setTargetAtTime(value, t, tau)
       }
-      set('out', fly.out.gain, want.out, on ? 0.4 : 0.15)
+      set('out', fly.out.gain, want.out, want.out ? 0.4 : 0.15)
       set('rush', fly.rushGain.gain, want.rush, 0.25)
       set('pitch', fly.rushBand.frequency, want.pitch, 0.35)
       set('roar', fly.roarGain.gain, want.roar, 0.3)

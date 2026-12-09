@@ -111,14 +111,16 @@ async function boot() {
     soundBtn.setAttribute('aria-pressed', String(on)) // one name, "City sounds"; pressed says on/off
   })
   soundBtn.addEventListener('click', () => ambience.toggle())
-  const firstGesture = (e) => {
+  // The first tap, click or key wakes the audio, so the flight's wind can play (on touch
+  // screens only a finger lifting counts, hence pointerup and touchend too). Listening stops
+  // once the audio is running.
+  const gestures = ['pointerdown', 'pointerup', 'touchend', 'keydown']
+  const firstGesture = async (e) => {
     if (e.target instanceof Element && e.target.closest('#sound')) return // that click decides itself
-    removeEventListener('pointerdown', firstGesture, true)
-    removeEventListener('keydown', firstGesture, true)
-    if (!ambience.started) ambience.start()
+    if (!ambience.started) ambience.start() // the city, only if it was on last visit
+    if (await ambience.prime()) for (const type of gestures) removeEventListener(type, firstGesture, true)
   }
-  addEventListener('pointerdown', firstGesture, true)
-  addEventListener('keydown', firstGesture, true)
+  for (const type of gestures) addEventListener(type, firstGesture, true)
 
   // Accessibility settings (the person-in-a-circle button, top left)
   createA11yPanel()

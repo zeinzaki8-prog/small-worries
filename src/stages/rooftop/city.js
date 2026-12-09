@@ -178,22 +178,51 @@ function createBuildings(rng) {
     ]),
   })
 
-  const mesh = new THREE.InstancedMesh(geometry, material, lots.length)
-  const seeds = new Float32Array(lots.length)
-  const tintArr = new Float32Array(lots.length * 3)
-  const m = new THREE.Matrix4()
-  lots.forEach(([x, z, w, d, h], i) => {
-    m.makeScale(w, h, d).setPosition(x, 0, z)
-    mesh.setMatrixAt(i, m)
-    seeds[i] = Math.floor(rng() * 1000)
-    const t = tints[Math.floor(rng() * tints.length)]
-    tintArr.set([t.r, t.g, t.b], i * 3)
-  })
-  geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1))
-  geometry.setAttribute('aTint', new THREE.InstancedBufferAttribute(tintArr, 3))
+  // One instanced mesh per set of lots, all sharing the material (one clock, one shader)
+  function instanced(list, geo, rng) {
+    const mesh = new THREE.InstancedMesh(geo, material, list.length)
+    const seeds = new Float32Array(list.length)
+    const tintArr = new Float32Array(list.length * 3)
+    const m = new THREE.Matrix4()
+    list.forEach(([x, z, w, d, h], i) => {
+      m.makeScale(w, h, d).setPosition(x, 0, z)
+      mesh.setMatrixAt(i, m)
+      seeds[i] = Math.floor(rng() * 1000)
+      const t = tints[Math.floor(rng() * tints.length)]
+      tintArr.set([t.r, t.g, t.b], i * 3)
+    })
+    geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1))
+    geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tintArr, 3))
+    return mesh
+  }
+  const outerGeometry = geometry.clone()
+  const mesh = instanced(lots, geometry, rng)
   mesh.name = 'Buildings'
   mesh.receiveShadow = true
-  return { mesh, material, count: lots.length, lots }
+
+  // Beyond the modelled city, more of Cairo out to ~9 km: the same blocks, sparser and lower
+  // with distance, so the climb shows real roofs with height and parallax running off into
+  // the night haze (a flat picture of lights at that angle only ever looks flat). The Nile
+  // and our corniche run on through it. One more draw call; from the roof it's all in fog.
+  // (its own random sequence, so the rest of the city's dressing stays exactly where it was)
+  const orng = mulberry32(77)
+  const outer = []
+  const step = 70
+  for (let x = -9100; x < 8100; x += step) {
+    for (let z = -9100; z < 9100; z += step) {
+      if (x > MODELLED.x0 && x < MODELLED.x1 && z > MODELLED.z0 && z < MODELLED.z1) continue
+      if (x > RIVER.west - 45 && x < GROUND_EDGE + 12) continue // the river and the corniche
+      if (Math.round(x / step) % 5 === 0 || Math.round(z / step) % 6 === 0) continue // streets
+      const r = Math.hypot(x + 345, z)
+      if (orng() > 0.8 * Math.exp(-(r - 3000) / 4500)) continue
+      const h = (9 + Math.pow(orng(), 1.7) * 30) * (0.6 + 0.4 * Math.exp(-(r - 3000) / 6000))
+      outer.push([x + (orng() - 0.5) * step * 0.25, z + (orng() - 0.5) * step * 0.25, step * (0.55 + orng() * 0.35), step * (0.55 + orng() * 0.35), h])
+    }
+  }
+  const outerMesh = instanced(outer, outerGeometry, orng)
+  outerMesh.name = 'Outer Cairo'
+
+  return { mesh, outerMesh, material, count: lots.length + outer.length, lots }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -490,7 +519,7 @@ export function createCity({ seed = 3 } = {}) {
   group.add(createOutskirts({ hole: MODELLED, river: RIVER, riverLength: 4500, cornicheLength: 8968 / 2, bandEast: GROUND_EDGE }))
 
   const buildings = createBuildings(rng)
-  group.add(buildings.mesh)
+  group.add(buildings.mesh, buildings.outerMesh)
 
   const nile = createNile()
   group.add(nile.mesh)

@@ -19,6 +19,7 @@ import { createRadio } from '../../radio.js'
 // just enough that the Cairo Tower rises across the water on the left
 const FLOOR_Y = ROOF_HEIGHT + 0.15
 const FOG_DENSITY = 0.00042 // the evening haze over the river, as seen from the roof
+const SMOG = new THREE.Color('#2b2030') // the night haze from above: the sky's horizon, a touch of city warmth
 const HOME = {
   position: new THREE.Vector3(0.9, FLOOR_Y + 1.75, 4.3),
   target: new THREE.Vector3(-7.8, FLOOR_Y + 1.45, 2.45),
@@ -510,6 +511,8 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
       } else {
         altitude = 0
         scene.fog.density = FOG_DENSITY // back on the roof: the evening haze, the usual view
+        scene.fog.color.copy(sky.fogColor)
+        sky.setBelow(sky.fogColor)
         camera.near = 0.12
         camera.far = 12000
         camera.updateProjectionMatrix()
@@ -538,11 +541,15 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         specksRoof = drawables(roof.object, youssef.object)
       }
       altitude = y
-      // Looking down from height you look through less air: the haze thins and the view
-      // reaches the outskirts' lights out toward the horizon (outskirts.js). The near plane
-      // moves out with it, so depth precision holds over the longer view.
+      // From above, the city runs on (the outer blocks, city.js) until a night haze takes it.
+      // The haze thins a little as you climb (less air between you and the ground) and
+      // shifts toward the horizon's colour, so every block, near or far, fades into the same
+      // haze with distance: no seam, no edge. The sky below the horizon takes the same colour.
+      // The near plane moves out with the longer view, so depth precision holds.
       const up = THREE.MathUtils.smoothstep(y, 40, 700)
-      scene.fog.density = FOG_DENSITY * (1 - 0.8 * up)
+      scene.fog.density = FOG_DENSITY * (1 - 0.5 * up)
+      scene.fog.color.copy(sky.fogColor).lerp(SMOG, up)
+      sky.setBelow(scene.fog.color)
       const far = THREE.MathUtils.lerp(12000, 45000, THREE.MathUtils.smoothstep(y, 40, 500))
       const near = THREE.MathUtils.lerp(0.12, 1.5, THREE.MathUtils.smoothstep(y, 60, 400))
       if (far !== camera.far || near !== camera.near) {

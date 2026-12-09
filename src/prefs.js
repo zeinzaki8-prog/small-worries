@@ -15,6 +15,7 @@
  *   highContrast  a11y-contrast  solid backgrounds, brighter borders and text (1.4.6)
  *   highlight     data-highlight colour of the glow on things you haven't read yet
  *   glossary      a11y-gloss     Egyptian words on the story cards explained (3.1.3)
+ *   flightSound   (none)         the wind on the way up; on by default, can be stopped (1.4.2)
  */
 const STORAGE_KEY = 'small-worries:a11y'
 
@@ -31,6 +32,7 @@ function deviceDefaults() {
     highContrast: media('(prefers-contrast: more)'),
     highlight: 'warm', // 'warm' | 'blue' | 'white'
     glossary: false,
+    flightSound: true, // the wind on the way up; a switch so it can be stopped (1.4.2)
   }
 }
 

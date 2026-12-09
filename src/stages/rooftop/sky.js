@@ -77,8 +77,9 @@ const fragmentShader = /* glsl */ `
     col = mix(col, cloudCol, cloud * 0.75);
 
     // High up, the world below the horizon is the city's haze: match the fog exactly so the
-    // ground (which ends a few km out) melts into the sky with no edge
-    col = mix(col, uBelow, uFlight * smoothstep(0.0, 0.05, -d.y));
+    // ground (which ends a few km out) melts into the sky with no edge. The smog glows a few
+    // degrees up into the sky too, so the horizon is a soft band, not a line.
+    col = mix(col, uBelow, uFlight * (1.0 - smoothstep(-0.03, 0.09, d.y)));
 
     gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
@@ -162,6 +163,10 @@ export function createSky() {
     /** 0..1 as the camera climbs: below the horizon becomes the fog colour */
     setFlight(v) {
       uniforms.uFlight.value = v
+    },
+    /** The haze colour below the horizon (follows the fog as it warms into city smog) */
+    setBelow(color) {
+      uniforms.uBelow.value.copy(color)
     },
   }
 }
