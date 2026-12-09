@@ -9,6 +9,7 @@
  *   pauseMotion   a11y-still     the scene stops moving (WCAG 2.2.2 Pause, Stop, Hide)
  *   reduceMotion  a11y-calm      no camera glides, sway, bob or word-by-word text (2.3.3)
  *   turnButtons   a11y-turn      on-screen ◀ ▶ to look around without dragging (2.5.7)
+ *   touchControls a11y-pad       phone-game controls: joystick to walk, look pad, Run (2.5.7)
  *   keyWalk       (none)         W A S D walking; can be switched off (2.1.4)
  *   largeText     a11y-large     everything in the interface a size up (1.4.4)
  *   highContrast  a11y-contrast  solid backgrounds, brighter borders and text (1.4.6)
@@ -24,6 +25,7 @@ function deviceDefaults() {
     pauseMotion: false,
     reduceMotion: media('(prefers-reduced-motion: reduce)'),
     turnButtons: media('(pointer: coarse)'),
+    touchControls: media('(pointer: coarse)'),
     keyWalk: true,
     largeText: false,
     highContrast: media('(prefers-contrast: more)'),
@@ -36,6 +38,7 @@ const CLASSES = {
   pauseMotion: 'a11y-still',
   reduceMotion: 'a11y-calm',
   turnButtons: 'a11y-turn',
+  touchControls: 'a11y-pad',
   largeText: 'a11y-large',
   highContrast: 'a11y-contrast',
   glossary: 'a11y-gloss',

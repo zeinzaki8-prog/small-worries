@@ -547,6 +547,7 @@ export function createMist({ river }) {
         float banks = smoothstep(0.0, 60.0, uBanks.x - vWorld.x) * smoothstep(0.0, 60.0, vWorld.x - uBanks.y);
         float near = smoothstep(80.0, 400.0, length(vWorld.xz - cameraPosition.xz)); // thin up close
         float a = smoothstep(0.35, 0.85, n) * 0.22 * banks * near;
+        a *= 1.0 - smoothstep(30.0, 68.0, cameraPosition.y); // a haze seen across the water, not from above
         gl_FragColor = vec4(vec3(0.62, 0.52, 0.6), clamp(a, 0.0, 1.0));
         #include <fog_fragment>
       }`,

@@ -10,6 +10,7 @@ import { createSpaceStage } from './stages/space/index.js'
 import { createTour } from './tour.js'
 import { createAmbience } from './ambience.js'
 import { createA11yPanel } from './a11y.js'
+import { createFlight } from './transition/flight.js'
 
 // ?debug in the URL: free cameras + tuning panel
 const params = new URLSearchParams(location.search)
@@ -98,24 +99,13 @@ async function boot() {
   const tour = createTour({ hotspots: rooftop.hotspots })
   if (!debug && (!tour.seen || params.has('tour'))) setTimeout(tour.open, prefs.reduceMotion ? 200 : 1600)
 
-  // --- TEMPORARY transition (until build steps 4–6) -------------------------------------
-  // Scrolling past halfway cuts through black to orbit; scrolling back returns to the roof.
-  // The real flight (roof → city → clouds → space) replaces this.
-  function placeholderTransition() {
-    const v = timeline.value
-    const black = Math.max(0, 1 - Math.abs(v - 0.5) * 7)
-    fade.style.opacity = black.toFixed(3)
-    if (v >= 0.5 && active === rooftop && spaceReady) {
-      setActive(space)
-      story.go('orbit')
-      canvas.setAttribute('aria-label', 'The Earth from orbit at night. Somewhere on the dark side, the lights of Cairo and the Nile are a thin bright thread.')
-    } else if (v < 0.5 && active === space) {
-      setActive(rooftop)
-      story.go('unlocked')
-    } else if (v >= 0.5 && !spaceReady) {
-      fade.style.opacity = '1' // still loading: hold on black
-    }
-  }
+  // The journey: roof → city → through the clouds → orbit, and back down (transition/flight.js)
+  const flight = createFlight({ core, timeline, story, rooftop, space, canvas, setActive, isSpaceReady: () => spaceReady })
+  fade.style.opacity = '0'
+  if (window.app) window.app.flight = flight
+
+  // ?perf: fly the whole journey on its own and report frame times per stretch (perf.js)
+  const perf = params.has('perf') ? await import('./perf.js').then((m) => m.createPerfSweep({ core, timeline, spaceLoading, flight })) : null
 
   const clock = new THREE.Clock()
   // The scene keeps its own clock so "Pause motion" can stop it (WCAG 2.2.2) while anything
@@ -127,8 +117,9 @@ async function boot() {
     const dt = Math.min(rawDt, 0.1)
     const sceneDt = prefs.pauseMotion ? 0 : dt
     sceneT += sceneDt
+    perf?.drive(rawDt)
     timeline.update(dt)
-    placeholderTransition()
+    const flying = flight.update(dt, sceneT)
     // The radio lives on the roof: it fades out as you rise and back in as you return
     ambience.setLevel(1 - THREE.MathUtils.smoothstep(timeline.value, 0.12, 0.5))
     const radio = rooftop.radio
@@ -137,8 +128,10 @@ async function boot() {
       radio.update(rooftop.camera, dt)
     }
     active.update(sceneDt, sceneT, dt)
-    active.idleCamera(dt, sceneT)
+    if (!flying) active.idleCamera(dt, sceneT)
+    perf?.beforeRender()
     core.render()
+    perf?.afterRender()
   })
 
   addEventListener('resize', () => core.resize(active.camera))

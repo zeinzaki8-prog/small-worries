@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&family=Reem+Kufi:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&family=Reem+Kufi:wght@700&family=Aref+Ruqaa:wght@700&display=swap"
       rel="stylesheet"
     />
     <!-- Relative paths everywhere, so the site works from any folder (e.g. GitHub Pages) -->
@@ -99,6 +99,19 @@
     <!-- Look around without dragging (WCAG 2.5.7): hold to turn, or press for a step -->
     <button id="turn-left" class="turn-btn ghost-button" aria-label="Look left">◀</button>
     <button id="turn-right" class="turn-btn ghost-button" aria-label="Look right">▶</button>
+    <!-- Phone-game controls (accessibility panel: On-screen controls). The joystick is
+         pointer-only and hidden from assistive tech: tapping the floor, the keyboard and the
+         look buttons do everything it does. -->
+    <div id="pad">
+      <div id="stick" aria-hidden="true"><span class="knob"></span></div>
+      <div id="look-pad" role="group" aria-label="Look and run">
+        <button id="look-up" class="pad-btn ghost-button" aria-label="Look up">▲</button>
+        <button id="look-left" class="pad-btn ghost-button" aria-label="Look left">◀</button>
+        <button id="run-toggle" class="pad-btn ghost-button" aria-pressed="false">Run</button>
+        <button id="look-right" class="pad-btn ghost-button" aria-label="Look right">▶</button>
+        <button id="look-down" class="pad-btn ghost-button" aria-label="Look down">▼</button>
+      </div>
+    </div>
 
     <!-- Accessibility settings (a11y.js): every switch also follows the device's own settings -->
     <div id="a11y" hidden role="dialog" aria-modal="true" aria-labelledby="a11y-title" aria-describedby="a11y-intro">
@@ -121,6 +134,10 @@
           <label class="a11y-row">
             <input type="checkbox" role="switch" data-pref="turnButtons" aria-labelledby="a11y-n-turnButtons" aria-describedby="a11y-d-turnButtons" />
             <span class="a11y-text"><span class="a11y-name" id="a11y-n-turnButtons">Turn buttons</span><span class="a11y-desc" id="a11y-d-turnButtons">Arrows on screen to look around without dragging.</span></span>
+          </label>
+          <label class="a11y-row">
+            <input type="checkbox" role="switch" data-pref="touchControls" aria-labelledby="a11y-n-touchControls" aria-describedby="a11y-d-touchControls" />
+            <span class="a11y-text"><span class="a11y-name" id="a11y-n-touchControls">On-screen controls</span><span class="a11y-desc" id="a11y-d-touchControls">A joystick to walk (push it all the way to run), buttons to look and to run.</span></span>
           </label>
           <label class="a11y-row">
             <input type="checkbox" role="switch" data-pref="keyWalk" aria-labelledby="a11y-n-keyWalk" aria-describedby="a11y-d-keyWalk" />

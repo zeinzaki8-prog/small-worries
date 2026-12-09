@@ -72,7 +72,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   // Every lit material of an object shares one glow uniform, so the object lights up as one
   function prepareGlow(h) {
     h.hl = { amount: { value: 0 }, color: { value: GLOW_COLOR } }
-    const mats = new Set(h.meshes.map((m) => m.material).filter((mat) => mat.isMeshStandardMaterial))
+    const mats = new Set(h.meshes.flatMap((m) => m.material).filter((mat) => mat.isMeshStandardMaterial)) // flat: a box can carry one material per face
     for (const mat of mats) addHighlight(mat, h.hl)
     h.phase = Math.random() * Math.PI * 2
   }
@@ -103,7 +103,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   if (extras.length) {
     const sub = document.createElement('li')
     sub.className = 'list-sub'
-    sub.textContent = 'Also on the roof'
+    sub.textContent = 'Also around you'
     ui.list.append(sub)
   }
   for (const x of extras) {
@@ -143,6 +143,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     }, 3600)
   }
   function activate(x) {
+    if (!active) return
     if (x.focus) return focus(x) // it has a close-up of its own: go and look
     x.onClick?.()
     if (x.lines?.length) whisper(x, x.lines[x.said++ % x.lines.length])
@@ -157,6 +158,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   let homePose = null
   let pointerDown = null
   let quiet = false // just watching: the worries stop calling for attention
+  let active = true // false while the journey has the camera: no clicks, hovers or glides start
 
   function setHover(h) {
     if (hovered === h) return
@@ -222,7 +224,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   let returnFocus = null // where keyboard focus goes back to when the story closes
 
   function focus(h) {
-    if (focused || tween) return
+    if (!active || focused || tween) return
     const from = document.activeElement
     returnFocus = from && ui.listNav.contains(from) ? ui.listToggle : from
     setHover(null)
@@ -444,6 +446,10 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
   // Click vs drag: only a short, still press counts as a click (dragging turns the view)
   canvas.addEventListener('pointerdown', (e) => (pointerDown = { x: e.clientX, y: e.clientY }))
   canvas.addEventListener('pointerup', (e) => {
+    if (!active) {
+      pointerDown = null
+      return
+    }
     if (!pointerDown) return
     const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y)
     pointerDown = null
@@ -475,6 +481,7 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     else onTapEmpty?.(e) // the floor: walk there
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (!active) return
     if (focused?.isExtra && !tween && e.pointerType !== 'touch') {
       hoveredPart = pickPart(e)
       canvas.style.cursor = hoveredPart ? 'pointer' : ''
@@ -510,6 +517,23 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
     },
     set quiet(v) {
       quiet = v
+    },
+    /** false while the journey has the camera: input is ignored and every glow goes out */
+    set enabled(v) {
+      active = v
+      if (v) return
+      setHover(null)
+      hoveredPart = null
+      canvas.style.cursor = ''
+      for (const h of [...hotspots, ...extras]) {
+        h.hl.amount.value = 0
+        for (const part of h.parts ?? []) part.hl.amount.value = 0
+      }
+    },
+    /** Close the list and any open story (the journey is starting) */
+    close() {
+      if (listOpen()) setListOpen(false)
+      if (focused) closePanel()
     },
     /** Guided tour: make one object glow brightly (null to stop) */
     spotlight(id) {
@@ -549,8 +573,11 @@ export function createHotspots({ hotspots, extras = [], content, camera, control
         }
       }
       if (whisperFor) {
-        const p = screenPoint(whisperFor)
-        if (p) ui.whisper.style.transform = `translate(${p.x}px, ${p.y}px)`
+        // beside the thing, but always on screen (the street is often below the parapet)
+        const p = screenPoint(whisperFor) ?? { x: innerWidth / 2, y: innerHeight * 0.82 }
+        const x = Math.min(Math.max(p.x, 150), innerWidth - 150)
+        const y = Math.min(Math.max(p.y, 120), innerHeight - 40)
+        ui.whisper.style.transform = `translate(${x}px, ${y}px)`
       }
       if (tween) {
         tween.k = Math.min(1, tween.k + dt / FOCUS_SECONDS)

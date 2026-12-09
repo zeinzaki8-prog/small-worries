@@ -82,7 +82,7 @@ export async function createEarth(renderer, { initialRotation = 0 } = {}) {
     new THREE.ShaderMaterial({
       vertexShader: simpleVert,
       fragmentShader: cloudsFrag,
-      uniforms: { uCloudMap: { value: maps.clouds }, uCloudChannel: { value: CLOUD_CHANNEL }, uSunDir: sunDir, uSunIntensity: sunIntensity },
+      uniforms: { uCloudMap: { value: maps.clouds }, uCloudChannel: { value: CLOUD_CHANNEL }, uSunDir: sunDir, uSunIntensity: sunIntensity, uFade: { value: 1 } },
       transparent: true,
       depthWrite: false,
     }),
@@ -137,7 +137,8 @@ export async function createEarth(renderer, { initialRotation = 0 } = {}) {
     spin(angle) {
       surface.rotation.y += angle
     },
-    uniforms: { sunIntensity, surface: surfaceUniforms, atmosphere: atmosphereUniforms },
+    clouds,
+    uniforms: { sunIntensity, surface: surfaceUniforms, atmosphere: atmosphereUniforms, clouds: clouds.material.uniforms },
     update,
   }
 }

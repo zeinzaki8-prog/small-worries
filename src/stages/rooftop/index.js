@@ -4,11 +4,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { createSky, MOON_DIRECTION } from './sky.js'
 import { createCity, ROOF_HEIGHT, RIVER } from './city.js'
+import { setReflectionFade } from './cairo.js'
 import { createRoof } from './roof.js'
 import { createCharacter } from './character.js'
 import { createHotspots } from './hotspots.js'
 import { createLookControls } from './lookControls.js'
 import { createFlock, createCat, createTeacup, createMoths, createPlanes, createMist } from './life.js'
+import { createStreetLife } from './street.js'
+import { createTouchPad } from './touchPad.js'
 import { loadWorries } from '../../content.js'
 import { createRadio } from '../../radio.js'
 
@@ -59,12 +62,36 @@ function nightEnvironment(renderer) {
  */
 export function createRooftopStage({ core, canvas, story, timeline, debug = false }) {
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 12000)
+  // near: the eye can get within ~0.2 m of the stairwell door when you stand against it, and
+  // the radio close-up is 0.8 m away. Every step
+  // up from 0.05 makes the depth buffer finer far away, where the street and the water's
+  // light streaks sit centimetres above other surfaces and would otherwise flicker.
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.12, 12000)
   camera.position.copy(HOME.position)
   camera.lookAt(HOME.target)
 
   let sky, city, roof, youssef, hotspots, controls, content, radio, life
   let watching = false
+  let pad = null // on-screen joystick and look pad (touchPad.js)
+  let lastTap = { t: 0, x: 0, y: 0 } // for double-tap-to-run
+  let flying = false // the journey to orbit is driving the camera
+  let altitude = 0 // camera height while flying (metres)
+  let pyramids = null
+  // What stops being drawn once it's a speck below the climbing camera (meshes, never lights)
+  let specksNear = null
+  let specksRoof = null
+  // Each remembers its own visibility (some are hidden on purpose: click volumes, the pour)
+  function drawables(...roots) {
+    const out = []
+    for (const r of roots) r.traverse((o) => (o.isMesh || o.isPoints || o.isSprite || o.isLine) && out.push({ o, was: o.visible }))
+    out.drawn = true
+    return out
+  }
+  function setDrawn(list, on) {
+    if (list.drawn === on) return
+    list.drawn = on
+    for (const it of list) it.o.visible = on ? it.was : false
+  }
   let dof = 0 // depth of field, eased in while a close-up is open
   let dofDistance = 1
 
@@ -118,7 +145,8 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
   const ROOF_LABEL =
     'A rooftop in Shubra, Cairo, at night. Youssef, 22, stands at a gap in the wall looking over the Nile. ' +
     'Across the water the Cairo Tower glows violet among lit glass towers; feluccas and floating restaurants sit on the river. ' +
-    'On the roof: string lights, a white plastic chair, an old radio on a stool, and a cat on the wall.'
+    'On the roof: string lights, a white plastic chair, an old radio on a stool, and a cat on the wall. ' +
+    'Down on the pavement: a hand-painted hummus el-sham cart with its steaming pot, and a liquorice seller walking with a glass jug on his chest.'
   let spokenLabel = ''
   function describe() {
     const c = hotspots.current
@@ -171,6 +199,7 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         moths: createMoths({ spots: roof.bulbSpots }),
         planes: createPlanes(),
         mist: createMist({ river: RIVER }),
+        street: createStreetLife(), // the hummus el-sham cart and the liquorice seller below
       }
       for (const l of Object.values(life)) scene.add(l.object)
 
@@ -205,9 +234,10 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         controls = createLookControls({
           camera,
           canvas,
-          canScroll: () => !timeline.locked,
+          canScroll: () => !timeline.locked && !pad?.active, // walking with the joystick: a second finger looks
           canWalk: () => !hotspots?.reading && !watching,
           canStand: roof.canStand,
+          atWall: roof.atWall,
         })
       } else {
         controls = new OrbitControls(camera, canvas)
@@ -288,6 +318,8 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
             lines: ['Still up from Ramadan.', 'Nobody ever takes it down.'],
             onClick: () => roof.lantern.swing(),
           },
+          // Down on the pavement: the hummus el-sham cart and the erq soos seller
+          ...life.street.extras,
           // Across the water: the landmarks answer too
           ...city.landmarks.map((l) => ({ ...l, onClick: l.onClick })),
         ],
@@ -295,11 +327,14 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         camera,
         controls,
         canvas,
-        // Tap the floor to walk there; a ring shows where you'd go
+        // Tap the floor to walk there (double-tap / double-click: run); a ring shows where
         onTapEmpty: (e) => {
           const p = floorPoint(e)
           if (!p || debug) return
-          controls.walkTo(p.x, p.z)
+          const now = performance.now()
+          const twice = now - lastTap.t < 420 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40
+          lastTap = { t: twice ? 0 : now, x: e.clientX, y: e.clientY }
+          controls.walkTo(p.x, p.z, twice || e.shiftKey)
           roof.marker.tap(p)
         },
         onHoverEmpty: (e) => roof.marker.hover(e && !debug ? floorPoint(e) : null),
@@ -326,6 +361,9 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
         ui.rise.hidden = false
         ui.rise.focus({ preventScroll: true })
       })
+
+      // Phone-game controls: joystick, look pad, Run (touchPad.js)
+      if (!debug) pad = createTouchPad({ controls })
 
       // Turn buttons (accessibility panel; on by default on touch screens): hold to keep
       // turning, or press with the keyboard for a step. No dragging needed (WCAG 2.5.7).
@@ -358,7 +396,28 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
 
       core.renderer.shadowMap.enabled = true
       core.renderer.shadowMap.type = THREE.PCFSoftShadowMap
-      await core.renderer.compileAsync(scene, camera)
+      await core.compileAsync(scene, camera)
+      // Upload every texture now: the climb shows parts of the city for the first time, and
+      // a first upload mid-flight is a visible hitch
+      const seen = new Set()
+      scene.traverse((o) => {
+        for (const m of [].concat(o.material ?? [])) {
+          for (const k in m) if (m[k]?.isTexture && !seen.has(m[k])) seen.add(m[k]) && core.renderer.initTexture(m[k])
+          for (const k in m.uniforms ?? {}) if (m.uniforms[k].value?.isTexture && !seen.has(m.uniforms[k].value)) seen.add(m.uniforms[k].value) && core.renderer.initTexture(m.uniforms[k].value)
+        }
+      })
+      // ...and draw the whole city once, offscreen, from high up: compiling doesn't upload
+      // geometry, and parts of the city first drawn mid-climb cost 12-19 ms frames
+      const warm = new THREE.WebGLRenderTarget(64, 64)
+      const eye = new THREE.PerspectiveCamera(85, 1, 1, 20000)
+      core.renderer.setRenderTarget(warm)
+      for (const [x, y, z, tx, tz] of [[300, 2600, 200, -500, 0], [60, 500, 20, -300, -60]]) {
+        eye.position.set(x, y, z)
+        eye.lookAt(tx, 0, tz)
+        core.renderer.render(scene, eye)
+      }
+      core.renderer.setRenderTarget(null)
+      warm.dispose()
     },
 
     get radio() {
@@ -371,9 +430,12 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
 
     enter() {
       spokenLabel = '' // re-describe the roof after coming back from orbit
+      if (flying) return // coming back down through the clouds: the flight still has the camera
       controls.enabled = true
       ui.hud.classList.add('show')
       ui.hudTools.classList.add('show')
+      ui.hud.inert = ui.hudTools.inert = false
+      hotspots.enabled = true
       // Back from orbit: the way up stays one tap away
       if (!timeline.locked && ui.hint.classList.contains('dismissed')) ui.rise.hidden = false
     },
@@ -383,36 +445,109 @@ export function createRooftopStage({ core, canvas, story, timeline, debug = fals
       controls.enabled = false
       ui.hud.classList.remove('show')
       ui.hudTools.classList.remove('show')
+      ui.hud.inert = ui.hudTools.inert = true
+      hotspots.enabled = false
       core.setDepthOfField(0, 1)
     },
 
     /** dt, t: the scene's clock (stops while motion is paused); realDt: wall time */
     update(dt, t, realDt = dt) {
       fitView()
-      const label = describe()
-      if (label !== spokenLabel) canvas.setAttribute('aria-label', (spokenLabel = label))
+      if (!flying) {
+        const label = describe()
+        if (label !== spokenLabel) canvas.setAttribute('aria-label', (spokenLabel = label))
+      }
       sky.update(t)
       city.update(t, dt)
       roof.update(t, realDt)
       roof.radio.update(t, realDt)
       youssef.update(dt, t)
-      for (const l of Object.values(life)) l.update(t, dt)
+      // High above the roof, its little lives can't be seen: skip them
+      const near = altitude < 180
+      for (const [k, l] of Object.entries(life)) if (near || k === 'flock' || k === 'planes' || k === 'mist') l.update(t, dt)
+      if (flying) return
       hotspots.update(realDt, t)
       // Close-ups of things on the roof: ease the background out of focus while a story is
       // open. Not for the view itself, where everything worth seeing is far away.
-      const near = hotspots.focusDistance
-      const d = near < 20 ? near : 0
+      const focusAt = hotspots.focusDistance
+      const d = focusAt < 20 ? focusAt : 0
       if (d) dofDistance = d
       dof += ((d ? 1 : 0) - dof) * (1 - Math.exp(-3 * Math.min(realDt, 0.1)))
       core.setDepthOfField(prefs.reduceMotion ? (d ? 1 : 0) : dof, dofDistance)
     },
 
     idleCamera(dt) {
+      if (flying) return
       if (!hotspots.busy) controls.update(dt)
     },
 
-    /** Transition hook (build step 4): 0 = on the roof, 1 = high above the city */
-    setProgress(_p) {},
+    /** The journey takes the camera (true) or hands it back where it left it (false) */
+    setFlight(on) {
+      if (on === flying) return
+      flying = on
+      if (on) {
+        setWatching(false)
+        specksNear = specksRoof = null // remembered afresh for this flight
+        controls.enabled = false
+        hotspots.quiet = true
+        ui.hud.classList.remove('show')
+        ui.hudTools.classList.remove('show')
+        ui.hud.inert = ui.hudTools.inert = true // invisible buttons mustn't take focus
+        ui.radio.inert = true
+        const list = document.getElementById('worry-list')
+        if (list) list.inert = true
+        hotspots.enabled = false
+        pad?.reset() // let go of the joystick: the journey has the camera
+        ui.rise.hidden = true
+        core.setDepthOfField(0, 1)
+      } else {
+        altitude = 0
+        hotspots.quiet = watching
+        controls.enabled = true // picks up the camera wherever the flight left it
+        ui.hud.classList.add('show')
+        ui.hudTools.classList.add('show')
+        ui.hud.inert = ui.hudTools.inert = false
+        ui.radio.inert = false
+        const list = document.getElementById('worry-list')
+        if (list) list.inert = false
+        hotspots.enabled = true
+        if (!timeline.locked && ui.hint.classList.contains('dismissed')) ui.rise.hidden = false
+        // focus was on something that hid for the journey: give it a sensible home again
+        if (document.activeElement === document.body || !document.activeElement) (ui.rise.hidden ? ui.hudTools.querySelector('button') : ui.rise)?.focus({ preventScroll: true })
+        spokenLabel = ''
+      }
+    },
+
+    /** While flying: what changes with height (y = camera height in metres) */
+    setAltitude(y) {
+      if (!specksNear) {
+        specksNear = drawables(life.cat.object, life.teacup.object, life.moths.object, life.street.object)
+        specksRoof = drawables(roof.object, youssef.object)
+      }
+      altitude = y
+      // the sky dome and the Moon ride with the camera, so the horizon stays a horizon
+      const follow = THREE.MathUtils.smoothstep(y, 30, 200) // eased in, so they never jump
+      sky.object.position.copy(camera.position).multiplyScalar(follow)
+      sky.setFlight(THREE.MathUtils.smoothstep(y, 40, 260))
+      // the pyramids carry their own horizon haze (no fog): from high up they'd float on it
+      pyramids ??= scene.getObjectByName('Giza pyramids')
+      if (pyramids) {
+        const o = 1 - THREE.MathUtils.smoothstep(y, 220, 600)
+        pyramids.visible = o > 0.01
+        pyramids.children.forEach((m) => (m.material.opacity = o))
+      }
+      // the Nile's light streaks are aimed at the roof: from above they'd be ribbons
+      setReflectionFade(1 - THREE.MathUtils.smoothstep(y, 30, 62))
+      // the roof's shadows only matter on the roof
+      core.renderer.shadowMap.autoUpdate = y < 60
+      // the cart's bulb: off when it's a speck (intensity, not visibility: no recompile)
+      life.street.setLit(y < 420)
+      // Draw calls are the climb's main cost: stop drawing what has shrunk to a speck.
+      // Meshes only: hiding a light changes the light count, and three.js would then
+      // recompile every lit material in the scene (a two-second freeze).
+      setDrawn(specksNear, y < 420) // the cart is a dot by then
+      setDrawn(specksRoof, y < 1300) // the roof only goes once you're inside the cloud
+    },
 
     addDebug(gui) {
       const f = gui.addFolder('Rooftop')

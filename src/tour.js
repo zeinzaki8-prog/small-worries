@@ -26,7 +26,7 @@ const STEPS = [
     gesture: true,
     kicker: '2 · Look, walk',
     title: 'Look around. Walk about.',
-    body: '<span class="for-pointer">Drag to turn your head; click the floor (or use W A S D) to walk.</span><span class="for-touch">Swipe sideways to look; tap the floor to walk there.</span> Some worries are behind you, and the cat, the pigeons, even the tower across the river answer if you touch them.',
+    body: '<span class="for-pointer">Drag to turn your head; click the floor (or use W A S D) to walk, and hold Shift or double-click to run.</span><span class="for-touch">Use the joystick to walk (push it all the way to run) and drag anywhere else to look; or tap the floor to walk there, double-tap to run.</span> Some worries are behind you, and the cat, the pigeons, even the tower across the river answer if you touch them.<span class="for-pointer"> At the wall, drag down (or hold F) to lean over it and see the street below.</span><span class="for-touch"> At the wall, press ▼ to lean over it and see the street below.</span>',
   },
   {
     target: { el: '.hud-count' },

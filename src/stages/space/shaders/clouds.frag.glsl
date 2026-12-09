@@ -2,6 +2,7 @@ uniform sampler2D uCloudMap;
 uniform vec4 uCloudChannel; // which channel holds cloud density
 uniform vec3 uSunDir;
 uniform float uSunIntensity;
+uniform float uFade; // 0..1, faded in during the climb from the cloud deck
 
 varying vec2 vUv;
 varying vec3 vNormalW;
@@ -30,7 +31,7 @@ void main() {
   // Safety net: a single NaN/Inf pixel gets blown up by bloom into a huge black box.
   col = (any(isnan(col)) || any(isinf(col))) ? vec3(0.0) : clamp(col, 0.0, 32.0);
   a = clamp(a, 0.0, 1.0);
-  gl_FragColor = vec4(col, a * 0.92);
+  gl_FragColor = vec4(col, a * 0.92 * uFade);
 
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

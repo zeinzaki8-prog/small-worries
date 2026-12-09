@@ -28,6 +28,7 @@ export function createSpaceStage({ core, canvas, debug = false }) {
 
   let earth, stars, aurora, satellites, moon, shootingStars, milkyWay, globe
   let debugControls = null
+  let flying = false // the journey drives the camera and the globe
   const pointer = new THREE.Vector2()
   const drift = new THREE.Vector3()
 
@@ -66,6 +67,26 @@ export function createSpaceStage({ core, canvas, debug = false }) {
     scene,
     camera,
     lookAt: LOOK_AT,
+    restPosition: CAMERA_POS,
+    restTarget: LOOK_AT,
+    get earth() {
+      return earth
+    },
+    /** The journey takes over (true): no grabbing, no auto-spin, no drift */
+    setFlight(on) {
+      flying = on
+      if (globe) globe.enabled = !on && !debug
+      if (debugControls) debugControls.enabled = !on
+      if (!on) {
+        camera.near = 0.01
+        camera.updateProjectionMatrix()
+        earth.uniforms.clouds.uFade.value = 1
+      }
+    },
+    /** The globe's own cloud layer fades in as you climb out of the deck */
+    setCloudShellFade(v) {
+      earth.uniforms.clouds.uFade.value = v // (faded, never hidden: a visibility flip cost a frame)
+    },
 
     async preload() {
       milkyWay = createMilkyWay()
@@ -99,12 +120,19 @@ export function createSpaceStage({ core, canvas, debug = false }) {
 
       // Compile shaders and upload the 4K textures before the first visible frame,
       // so there's no hitch on load or the first time a texture turns into view.
-      await core.renderer.compileAsync(scene, camera)
+      await core.compileAsync(scene, camera)
       scene.traverse((o) => {
         const u = o.material?.uniforms
         if (!u) return
         for (const k in u) if (u[k].value?.isTexture) core.renderer.initTexture(u[k].value)
       })
+      // Draw it once offscreen too: compiling doesn't upload geometry, and the globe's first
+      // real frame (inside the cloud, mid-journey) cost ~27 ms
+      const warm = new THREE.WebGLRenderTarget(64, 64)
+      core.renderer.setRenderTarget(warm)
+      core.renderer.render(scene, camera)
+      core.renderer.setRenderTarget(null)
+      warm.dispose()
     },
 
     enter() {
@@ -115,10 +143,10 @@ export function createSpaceStage({ core, canvas, debug = false }) {
         debugControls ??= new OrbitControls(camera, canvas)
         debugControls.target.copy(LOOK_AT)
         debugControls.enableDamping = true
-        debugControls.enabled = true
+        debugControls.enabled = !flying
       } else {
         globe ??= createGlobeControls({ canvas, camera, earth })
-        globe.enabled = true
+        globe.enabled = !flying
       }
       addEventListener('pointermove', onPointerMove)
     },
@@ -131,7 +159,7 @@ export function createSpaceStage({ core, canvas, debug = false }) {
 
     update(dt, t) {
       const userHolding = globe?.enabled ? globe.update(dt) : false
-      earth.update(dt, { autoSpin: !userHolding })
+      earth.update(dt, { autoSpin: !userHolding && !flying })
       stars.update(t)
       aurora.update(t)
       satellites.update(t)
@@ -140,6 +168,7 @@ export function createSpaceStage({ core, canvas, debug = false }) {
 
     /** Camera behaviour when nothing else (debug orbit, the transition) is driving it */
     idleCamera(dt, t) {
+      if (flying) return
       if (debugControls) debugControls.update()
       else driftCamera(t, dt)
     },

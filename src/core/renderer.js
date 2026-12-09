@@ -120,8 +120,9 @@ export function createRenderer(canvas) {
   let ceiling = 0 // best (lowest-index) tier allowed
   let justClimbed = false
 
+  let frozen = false // during the flight: a tier change would reallocate targets mid-climb
   function adapt(rawDt) {
-    if (document.hidden || rawDt <= 0) return
+    if (frozen || document.hidden || rawDt <= 0) return
     if (cooldown > 0) {
       cooldown -= rawDt
       return
@@ -171,6 +172,33 @@ export function createRenderer(canvas) {
     bloom,
     get pixelRatio() {
       return tiers[tier].dpr
+    },
+    get tier() {
+      return tier
+    },
+    /** 0 (best) .. 4 (lightest), counted from the bottom of this screen's tier list, so the
+     *  weakest tier always gets the lightest clouds however many tiers the screen has */
+    get cloudLevel() {
+      return Math.min(4, Math.max(0, 4 - (tiers.length - 1 - tier)))
+    },
+    /**
+     * compileAsync with a render target bound: three picks the program variant (tone mapping,
+     * output colour space) from the current target, and everything here renders into the
+     * composer's targets, never straight to the screen
+     */
+    compileAsync(scene, camera) {
+      const prev = renderer.getRenderTarget()
+      renderer.setRenderTarget(target)
+      const p = renderer.compileAsync(scene, camera)
+      renderer.setRenderTarget(prev)
+      return p
+    },
+    /** Hold the quality tier (and stop judging frame times) while true */
+    freezeQuality(on) {
+      frozen = on
+      windowSum = 0
+      windowCount = 0
+      cooldown = on ? cooldown : 1.5
     },
     get qualityLabel() {
       return `${tier} (dpr ${tiers[tier].dpr}, msaa ${tiers[tier].samples})`

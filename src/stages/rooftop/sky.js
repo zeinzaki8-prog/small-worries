@@ -21,6 +21,8 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uGlow;
   uniform vec3 uMoonDir;
   uniform float uTime;
+  uniform vec3 uBelow; // the fog colour
+  uniform float uFlight; // 0 on the roof, 1 high up
   varying vec3 vDir;
 
   float hash12(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
@@ -74,6 +76,10 @@ const fragmentShader = /* glsl */ `
     col += tint * star * starVis * 1.5 * (1.0 - cloud);
     col = mix(col, cloudCol, cloud * 0.75);
 
+    // High up, the world below the horizon is the city's haze: match the fog exactly so the
+    // ground (which ends a few km out) melts into the sky with no edge
+    col = mix(col, uBelow, uFlight * smoothstep(0.0, 0.05, -d.y));
+
     gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -119,6 +125,8 @@ export function createSky() {
     uGlow: { value: new THREE.Color('#8a5230') },
     uMoonDir: { value: MOON_DIRECTION.clone() },
     uTime: { value: 0 },
+    uBelow: { value: new THREE.Color('#33273a') },
+    uFlight: { value: 0 },
   }
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1, 48, 24),
@@ -150,6 +158,10 @@ export function createSky() {
     fogColor: new THREE.Color('#33273a'),
     update(t) {
       uniforms.uTime.value = t
+    },
+    /** 0..1 as the camera climbs: below the horizon becomes the fog colour */
+    setFlight(v) {
+      uniforms.uFlight.value = v
     },
   }
 }

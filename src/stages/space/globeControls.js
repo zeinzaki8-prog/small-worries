@@ -108,6 +108,7 @@ export function createGlobeControls({ canvas, camera, earth }) {
       if (!v) {
         dragging = false
         canvas.style.cursor = ''
+        spinVelocity = pitchVelocity = 0 // a fling mustn't wake up again on the next arrival
       }
     },
     /** Call every frame. Returns true while the user (or their fling) is in control. */

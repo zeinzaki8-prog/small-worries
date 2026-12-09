@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { toon, glow, PALETTE } from './toon.js'
 import { createCairoTower } from './tower.js'
 import { createNileLife } from './nile.js'
-import { createCorniche } from './corniche.js'
+import { createCorniche, PAVEMENT_EDGE, GROUND_EDGE } from './corniche.js'
 import { MOON_DIRECTION } from './sky.js'
 import { createReflections, createMovingReflections, updateReflections, createFeluccas, createPalms, createMosque, createRoofClutter, createSigns } from './cairo.js'
 
@@ -152,6 +152,16 @@ function createBuildings(rng) {
   // West bank: Zamalek / Imbaba, with a few hotel towers along the water
   fill({ x0: -3200, x1: RIVER.west - 40, z0: -2600, z1: 2600, step: 34, minH: 12, maxH: 42, keep: 0.75, tall: 0.008 })
   for (let i = before; i < lots.length; i++) if (!clearOfRoof(lots[i])) lots.splice(i--, 1)
+  // Nothing on our bank stands on the pavement: trim any block that reaches past it (the
+  // far rows up and down the river used to poke metres into the street and its lamp posts)
+  const kerbLine = PAVEMENT_EDGE + 1
+  for (let i = 0; i < lots.length; i++) {
+    const [x, z, w, d, h] = lots[i]
+    if (x < RIVER.east || x - w / 2 >= kerbLine) continue
+    const right = x + w / 2
+    if (right - kerbLine < 6) lots.splice(i--, 1)
+    else lots[i] = [(kerbLine + right) / 2, z, right - kerbLine, d, h]
+  }
 
   const geometry = new THREE.BoxGeometry(1, 1, 1)
   geometry.translate(0, 0.5, 0)
@@ -267,8 +277,10 @@ const waterFragment = /* glsl */ `
     float broken = smoothstep(0.3, 0.8, noise(vec2(p.y * 0.25, p.x * 0.06 + uTime * 0.45)));
     float nearWest = smoothstep(300.0, 0.0, p.x - uBanks.y);
     float nearEast = smoothstep(110.0, 0.0, uBanks.x - p.x);
-    col += vec3(1.0, 0.62, 0.3) * colsW * colsW * broken * nearWest * nearWest * 0.22;
-    col += vec3(1.0, 0.7, 0.4) * colsE * colsE * broken * nearEast * 0.1;
+    // (aimed at eye level on the roof: from the climbing camera they would smear, so they fade)
+    float fromRoof = 1.0 - smoothstep(30.0, 68.0, cameraPosition.y);
+    col += vec3(1.0, 0.62, 0.3) * colsW * colsW * broken * nearWest * nearWest * 0.22 * fromRoof;
+    col += vec3(1.0, 0.7, 0.4) * colsE * colsE * broken * nearEast * 0.1 * fromRoof;
 
     gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
@@ -306,6 +318,7 @@ const trafficVertex = /* glsl */ `
   attribute float aSpeed;
   attribute vec3 aColor;
   attribute float aSize;
+  attribute float aClear;
   uniform float uTime;
   uniform float uScale;
   varying vec3 vColor;
@@ -319,6 +332,8 @@ const trafficVertex = /* glsl */ `
     gl_PointSize = clamp(aSize * uScale / -mv.z, 1.0, 14.0);
     vColor = aColor;
     vFade = exp(-(-mv.z) * 0.00035) * smoothstep(0.0, 0.03, s) * smoothstep(1.0, 0.97, s);
+    // lanes shared with the real cars: no dots where the cars drive, only further off
+    if (aClear > 0.0) vFade *= smoothstep(aClear, aClear + 150.0, abs(p.z));
   }
 `
 const trafficFragment = /* glsl */ `
@@ -332,7 +347,8 @@ const trafficFragment = /* glsl */ `
 `
 
 function createTraffic(lanes) {
-  // lanes: [{ from:[x,y,z], to:[x,y,z], count, speed, color, size }]
+  // lanes: [{ from:[x,y,z], to:[x,y,z], count, speed, color, size, clear }]
+  // clear: hide the lights within this many metres of z = 0 (where real cars drive instead)
   const items = []
   for (const lane of lanes) {
     for (let i = 0; i < lane.count; i++) {
@@ -350,6 +366,7 @@ function createTraffic(lanes) {
   g.setAttribute('aOffset', f1((it) => it.offset))
   g.setAttribute('aSpeed', f1((it) => it.speed))
   g.setAttribute('aSize', f1((it) => it.size ?? 1.2))
+  g.setAttribute('aClear', f1((it) => it.clear ?? 0))
   const material = new THREE.ShaderMaterial({
     vertexShader: trafficVertex,
     fragmentShader: trafficFragment,
@@ -444,11 +461,13 @@ export function createCity({ seed = 3 } = {}) {
   const group = new THREE.Group()
   group.name = 'Cairo'
 
-  // Ground on both banks (dark, so lights carry the scene)
+  // Ground on both banks (dark, so lights carry the scene). Ours starts where the paving
+  // ends, under the front row: the promenade, road and pavements are their own surfaces,
+  // and a ground plane a few centimetres under them flickers through in the distance.
   const groundMat = toon('#2a2522')
   const east = new THREE.Mesh(new THREE.PlaneGeometry(6000, 9000), groundMat)
   east.rotation.x = -Math.PI / 2
-  east.position.set(RIVER.east + 3000, 0, 0)
+  east.position.set(GROUND_EDGE + 3000, 0, 0)
   const west = new THREE.Mesh(new THREE.PlaneGeometry(6000, 9000), groundMat)
   west.rotation.x = -Math.PI / 2
   west.position.set(RIVER.west - 3000, 0, 0)
@@ -473,12 +492,14 @@ export function createCity({ seed = 3 } = {}) {
   const south = bridge(1700, rng)
   group.add(north.group, south.group)
 
-  // Moving lights: corniche traffic (headlights one way, tail lights the other) + bridges
+  // Moving lights: corniche traffic (headlights one way, tail lights the other) + bridges.
+  // Below us the corniche has real cars (corniche.js, within 450 m); these dots only carry
+  // the traffic on into the distance beyond them.
   const W = '#fff3dc'
   const R = '#ff3020'
   const traffic = createTraffic([
-    { from: [-49, 0.8, -4000], to: [-49, 0.8, 4000], count: 160, speed: 14, color: W },
-    { from: [-55, 0.8, 4000], to: [-55, 0.8, -4000], count: 160, speed: 14, color: R, intensity: 2 },
+    { from: [-49, 0.8, -4000], to: [-49, 0.8, 4000], count: 160, speed: 14, color: W, clear: 460 },
+    { from: [-55, 0.8, 4000], to: [-55, 0.8, -4000], count: 160, speed: 14, color: R, intensity: 2, clear: 460 },
     { from: [RIVER.west - 20, 0.8, 4000], to: [RIVER.west - 20, 0.8, -4000], count: 120, speed: 12, color: W },
     { from: [RIVER.east + 30, north.deckY + 1.3, -955], to: [RIVER.west - 30, north.deckY + 1.3, -955], count: 22, speed: 11, color: W },
     { from: [RIVER.west - 30, north.deckY + 1.3, -945], to: [RIVER.east + 30, north.deckY + 1.3, -945], count: 22, speed: 11, color: R, intensity: 2 },

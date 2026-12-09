@@ -15,9 +15,17 @@ import { glow } from './toon.js'
 
 const ROAD = { x0: -58, x1: -44 } // asphalt
 const PROM = { x0: -70, x1: -58 } // riverside promenade (the palms stand on it)
-const WALK = { x0: -44, x1: -35 } // pavement in front of the buildings
+const WALK = { x0: -44, x1: -35 } // pavement along the kerb, under the lamps
+const FRONT = { x0: -35, x1: -6 } // the wide paved frontage from there to the buildings
+/** Buildings stand back of this line (the kerb-side pavement stays clear) */
+export const PAVEMENT_EDGE = WALK.x1
+/** Where the paving ends and the city's bare ground begins (under the front row) */
+export const GROUND_EDGE = FRONT.x1
 const LAMP_GAP = 28 // metres between lamps (they already exist as glowing bulbs in city.js)
-const LENGTH = 3200
+// As long as the city's ground (9 km), since the ground no longer runs underneath it.
+// Half of it is 4 m past a whole number of lamp gaps, like the old 3200, so the painted
+// light pools still land under the lamps.
+const LENGTH = 8968
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas')
@@ -36,8 +44,8 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
 
 // One lamp-gap of ground, seen from above: u across (river side → building side), v along.
 // The light pools are painted in, so the road is lit without any real lights down there.
-function groundTexture({ base, pools, markings }) {
-  return canvasTexture(256, 512, (x, w, h) => {
+function groundTexture({ base, pools, markings, size = [256, 512] }) {
+  return canvasTexture(size[0], size[1], (x, w, h) => {
     x.fillStyle = base
     x.fillRect(0, 0, w, h)
     // wear: patches, tyre-dark lanes, oil
@@ -91,17 +99,20 @@ function createCars() {
   const cabins = new THREE.InstancedMesh(body, new THREE.MeshBasicMaterial({ color: '#0d1014' }), total)
   const heads = new THREE.InstancedMesh(lightGeo, glow('#fff1d6', 4), total * 2)
   const tails = new THREE.InstancedMesh(lightGeo, glow('#ff2a1c', 3), total * 2)
-  // the patch of road each car lights ahead of itself
+  // the patch of road each car lights ahead of itself: a soft oval (the plane is long and
+  // narrow) that fades out inside the square, so no edge of the plane ever shows
   const beamTex = canvasTexture(64, 64, (x) => {
-    const g = x.createRadialGradient(32, 60, 0, 32, 60, 56)
-    g.addColorStop(0, 'rgba(255,240,210,0.9)')
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 30)
+    g.addColorStop(0, 'rgba(255,240,210,0.8)')
+    g.addColorStop(0.45, 'rgba(255,240,210,0.3)')
     g.addColorStop(1, 'rgba(255,240,210,0)')
     x.fillStyle = g
     x.fillRect(0, 0, 64, 64)
   })
+  beamTex.wrapS = beamTex.wrapT = THREE.ClampToEdgeWrapping
   const beamGeo = new THREE.PlaneGeometry(3.4, 9)
   beamGeo.rotateX(-Math.PI / 2)
-  const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }), total)
+  const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), total)
   for (const mesh of [bodies, cabins, heads, tails, beams]) {
     mesh.frustumCulled = false
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -139,7 +150,7 @@ function createCars() {
           heads.setMatrixAt(k, m.compose(p.set(car.x + side * w * 0.33, 0.25 + h * 0.42, car.z + car.dir * l * 0.5), q, one))
           tails.setMatrixAt(k, m.compose(p.set(car.x + side * w * 0.33, 0.25 + h * 0.46, car.z - car.dir * l * 0.5), q, one))
         }
-        beams.setMatrixAt(n, m.compose(p.set(car.x, 0.06, car.z + car.dir * (l * 0.5 + 4.5)), q, one))
+        beams.setMatrixAt(n, m.compose(p.set(car.x, 0.2, car.z + car.dir * (l * 0.5 + 4.5)), q, one))
       })
       for (const mesh of [bodies, cabins, heads, tails, beams]) mesh.instanceMatrix.needsUpdate = true
     },
@@ -232,19 +243,52 @@ export function createCorniche({ river }) {
     },
   })
   const pavement = groundTexture({ base: '#2e2a27', pools: [[0.45, 0, 0.9, 0.45]] })
-  group.add(strip({ ...PROM, y: 0.32, tex: paving }), strip({ ...ROAD, y: 0.12, tex: asphalt }), strip({ ...WALK, y: 0.32, tex: pavement }))
-  // kerbs
+  // The frontage: big worn tiles out to the buildings, the lamps' glow reaching in from the
+  // kerb side and warm light spilling from shop doorways along the building side
+  const frontage = groundTexture({
+    base: '#332d28',
+    size: [512, 512],
+    pools: [[-0.2, 0, 0.45, 0.3], [0.82, 0.18, 0.12, 0.38], [0.8, 0.55, 0.09, 0.3], [0.84, 0.8, 0.13, 0.42], [0.6, 0.4, 0.07, 0.12]], // shop fronts at u ~0.8 (x ~ -11)
+    markings: (x, w, h) => {
+      x.strokeStyle = 'rgba(0,0,0,0.22)'
+      x.lineWidth = 1.5
+      for (let i = 0; i <= 29; i++) {
+        x.beginPath()
+        x.moveTo((i * w) / 29, 0)
+        x.lineTo((i * w) / 29, h)
+        x.stroke()
+      }
+      for (let j = 0; j <= 28; j++) {
+        x.beginPath()
+        x.moveTo(0, (j * h) / 28)
+        x.lineTo(w, (j * h) / 28)
+        x.stroke()
+      }
+      // broken and patched tiles
+      for (let k = 0; k < 40; k++) {
+        x.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.18)' : 'rgba(120,110,95,0.12)'
+        x.fillRect(Math.floor(rnd() * 29) * (w / 29), Math.floor(rnd() * 28) * (h / 28), w / 29, h / 28)
+      }
+    },
+  })
+  group.add(
+    strip({ ...PROM, y: 0.32, tex: paving }),
+    strip({ ...ROAD, y: 0.12, tex: asphalt }),
+    strip({ ...WALK, y: 0.32, tex: pavement }),
+    strip({ ...FRONT, y: 0.32, tex: frontage }),
+  )
+  // kerbs: on the road side of each edge, so their tops never lie a hair above the pavement
   const kerbMat = new THREE.MeshBasicMaterial({ color: '#4a443c' })
-  for (const x of [ROAD.x0, ROAD.x1]) {
-    const k = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.34, LENGTH), kerbMat)
-    k.position.set(x, 0.17, 0)
+  for (const [x, inward] of [[ROAD.x0, 1], [ROAD.x1, -1]]) {
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.4, LENGTH), kerbMat)
+    k.position.set(x + inward * 0.175, 0.2, 8)
     group.add(k)
   }
   // The promenade railing along the water, and the embankment wall under it
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, LENGTH), new THREE.MeshBasicMaterial({ color: '#6a665e' }))
-  rail.position.set(PROM.x0 + 0.3, 1.45, 0)
+  rail.position.set(PROM.x0 + 0.3, 1.45, 8)
   const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, LENGTH), new THREE.MeshBasicMaterial({ color: '#2b2824' }))
-  wall.position.set(PROM.x0 + 0.3, 0.2, 0)
+  wall.position.set(PROM.x0 + 0.3, 0.2, 8)
   group.add(rail, wall)
   const postCount = 400
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), new THREE.MeshBasicMaterial({ color: '#5a564e' }), postCount)

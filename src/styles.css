@@ -592,8 +592,21 @@ body.ready #radio {
   opacity: 1;
   pointer-events: auto;
 }
-body[data-story='orbit'] #radio {
+body[data-story='orbit'] #radio,
+body.flying #radio {
   opacity: 0;
+  pointer-events: none;
+  visibility: hidden; /* not focusable while unseen */
+  transition: opacity 0.6s, visibility 0s 0.6s;
+}
+/* On the way up (and down): nothing of the roof's interface over the view */
+body.flying #hint,
+body.flying #rise,
+body.flying #whisper,
+body.flying #watch-note,
+body.flying #show-card {
+  opacity: 0 !important;
+  visibility: hidden;
   pointer-events: none;
 }
 .radio-btn {
@@ -956,7 +969,15 @@ body:not(.a11y-calm) #radio.on .radio-eq i:nth-child(3) {
   background: rgba(255, 176, 112, 0.18);
 }
 .hint-scroll {
+  /* small text over the sky: brighter, on the same soft backing as the line above (1.4.3) */
+  display: inline-block;
   margin-top: 0.9rem;
+  padding: 6px calc(12px - 0.35em) 6px 12px; /* letter-spacing trails the last letter */
+  border-radius: 10px;
+  color: rgba(232, 237, 247, 0.85);
+  background: rgba(8, 8, 18, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 #hint.dismissed {
   opacity: 0;
@@ -1184,6 +1205,7 @@ body.panel-open:not(.card-hidden) .turn-btn,
 body.inspecting .turn-btn,
 body.touring .turn-btn,
 body.watching .turn-btn,
+body.flying .turn-btn,
 body[data-story='orbit'] .turn-btn {
   display: none;
 }
@@ -1495,4 +1517,122 @@ body.a11y-gloss .card-gloss:not(:empty) {
 .card::-webkit-scrollbar-button,
 .sr-only-focusable.open::-webkit-scrollbar-button {
   display: none;
+}
+
+/* --- On-screen controls, like a phone game (accessibility panel; default on touch) ---
+   Joystick bottom left (above the radio), look pad with Run bottom right. 52 px buttons. */
+#pad {
+  display: none;
+}
+body.ready.a11y-pad #pad {
+  display: block;
+}
+/* the side turn buttons would only repeat the look pad */
+body.a11y-pad .turn-btn {
+  display: none !important;
+}
+#stick {
+  --size: 132px;
+  position: fixed;
+  z-index: 3;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(8, 8, 18, 0.25), rgba(8, 8, 18, 0.55));
+  border: 1.5px solid rgba(232, 237, 247, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#stick .knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 50%;
+  background: rgba(232, 237, 247, 0.78);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease-out;
+  pointer-events: none;
+}
+#stick.active .knob {
+  transition: none;
+}
+#look-pad {
+  position: fixed;
+  z-index: 3;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px);
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  grid-template-areas: '. up .' 'left run right' '. down .';
+  gap: 6px;
+}
+.pad-btn {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  letter-spacing: 0;
+  font-size: 1rem;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#look-up { grid-area: up; }
+#look-down { grid-area: down; }
+#look-left { grid-area: left; }
+#look-right { grid-area: right; }
+#run-toggle {
+  grid-area: run;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+#run-toggle[aria-pressed='true'] {
+  background: rgba(255, 176, 112, 0.85);
+  color: #1a1020;
+  border-color: rgba(255, 220, 180, 0.9);
+}
+/* Wider screens: the radio sits bottom left only, so the look pad can drop lower */
+@media (min-width: 601px) {
+  #look-pad {
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
+/* not while a story card is up, the radio is open, the guide runs, in orbit, flying or watching */
+body.panel-open:not(.card-hidden) #pad,
+body.inspecting #pad,
+body.touring #pad,
+body.watching #pad,
+body.flying #pad,
+body[data-story='orbit'] #pad {
+  display: none;
+}
+/* Narrow phones (down to 320 px): a smaller stick and pad so they never overlap */
+@media (max-width: 360px) {
+  #stick {
+    --size: 112px;
+  }
+  #stick .knob {
+    width: 50px;
+    height: 50px;
+    margin: -25px 0 0 -25px;
+  }
+  #look-pad {
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 5px;
+  }
+  .pad-btn {
+    width: 46px;
+    height: 46px;
+  }
 }

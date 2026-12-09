@@ -832,6 +832,13 @@ export function createRoof() {
     [5.9, 6.9, 4.6, 5.4], // rubble
   ]
   const posts = [[-6.2, -5.25, 0.1], [-0.6, -5.25, 0.1], [-5.6, 5.5, 0.1], [-1.0, 5.3, 0.45], [7.2, 0.2, 0.45], [-5.3, 4.9, 0.25], [-5.9, 5.3, 0.2], [-3.0, 5.4, 0.3], [0.4, 5.4, 0.2], [-7.4, -5.2, 0.25]]
+  /** Standing at the parapet (or in the gap) and facing out over it: room to lean over */
+  function atWall(x, z, dirX, dirZ) {
+    const ax = x + dirX * 0.7
+    const az = z + dirZ * 0.7
+    return Math.abs(ax) > HALF_X - 0.3 || Math.abs(az) > HALF_Z - 0.3
+  }
+
   function canStand(x, z) {
     if (Math.abs(x) > HALF_X - 0.5 || Math.abs(z) > HALF_Z - 0.5) return false
     for (const [x0, x1, z0, z1] of boxes) if (x > x0 - M && x < x1 + M && z > z0 - M && z < z1 + M) return false
@@ -861,6 +868,7 @@ export function createRoof() {
     floor: FLOOR,
     bulbSpots,
     canStand,
+    atWall,
     /** Floor marker: hover(point | null) while pointing, tap(point) when you set off */
     marker: {
       hover(p) {

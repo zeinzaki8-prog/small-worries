@@ -37,7 +37,8 @@ function pyramid(base, height, lit, dark) {
 function createPyramids() {
   const group = new THREE.Group()
   group.name = 'Giza pyramids'
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })
+  // transparent from the start (opacity 1), so fading them on the climb never recompiles
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true })
   const lit = new THREE.Color(0.2, 0.125, 0.075) // sodium floodlight through 15 km of dust
   const dark = new THREE.Color(0.05, 0.034, 0.045)
   // Khufu, Khafre, Menkaure: a diagonal line running south-west, each a little further off

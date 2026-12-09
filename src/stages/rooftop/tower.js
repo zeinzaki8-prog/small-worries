@@ -195,7 +195,7 @@ export function createCairoTower({ girth = 1.4 } = {}) {
   g.add(footGlow)
 
   // Gezira's gardens round the foot: dark trees (and they keep the city's blocks away)
-  const park = new THREE.Mesh(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ color: '#0c100b' }))
+  const park = new THREE.Mesh(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ color: '#0c100b', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }))
   park.rotation.x = -Math.PI / 2
   park.position.y = 0.3
   g.add(park)

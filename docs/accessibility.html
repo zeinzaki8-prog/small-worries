@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Small Worries Accessibility</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap">
+<style>
+  /* Layout: a documentation page in the site's own night palette. Contents rail on the left
+     on wide screens, one reading column, the criteria tables allowed to run wider. */
+  :root {
+    --bg: #f5f3f9;
+    --surface: #ffffff;
+    --raised: #ece8f4;
+    --ink: #1b1626;
+    --muted: #574f66;
+    --line: #dcd5e7;
+    --accent: #95500f;
+    --accent-soft: rgba(149, 80, 15, 0.1);
+    --st-fixed: #1d6b4f;
+    --st-setting: #3c4fae;
+    --st-met: #3f5f2a;
+    --st-test: #8a5a00;
+    --st-notclaimed: #6a6276;
+    --st-na: #8b8497;
+    --display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+    --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #0d0b14;
+      --surface: #15111e;
+      --raised: #1d1828;
+      --ink: #ece8f2;
+      --muted: #aaa2b9;
+      --line: #2c2639;
+      --accent: #f0b47a;
+      --accent-soft: rgba(240, 180, 122, 0.12);
+      --st-fixed: #6fd3a8;
+      --st-setting: #9fb0ff;
+      --st-met: #b5d68f;
+      --st-test: #f2c46b;
+      --st-notclaimed: #a39bb2;
+      --st-na: #7d7590;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #0d0b14;
+    --surface: #15111e;
+    --raised: #1d1828;
+    --ink: #ece8f2;
+    --muted: #aaa2b9;
+    --line: #2c2639;
+    --accent: #f0b47a;
+    --accent-soft: rgba(240, 180, 122, 0.12);
+    --st-fixed: #6fd3a8;
+    --st-setting: #9fb0ff;
+    --st-met: #b5d68f;
+    --st-test: #f2c46b;
+    --st-notclaimed: #a39bb2;
+    --st-na: #7d7590;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 15.5px/1.65 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .skip { position: absolute; left: 16px; top: -60px; background: var(--surface); padding: 8px 14px; border-radius: 8px; z-index: 5; }
+  .skip:focus { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: 48px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 56px;
+  }
+  @media (max-width: 900px) { .page { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 28px 64px; } }
+
+  /* Contents rail */
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 32px); align-self: start; font-size: 0.86rem; }
+  .toc h2 { font: 500 0.7rem var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+  .toc li { counter-increment: toc; }
+  .toc a { display: flex; gap: 10px; padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .toc a::before { content: counter(toc); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1ch; }
+  .toc a:hover { background: var(--raised); }
+  @media (max-width: 900px) {
+    .toc { position: static; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .toc ol { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  }
+
+  main { min-width: 0; }
+  .doc > * + * { margin-top: 0; }
+  header.intro { padding-bottom: 34px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .eyebrow { font: 500 0.72rem var(--body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  h1 { font: 400 clamp(2.6rem, 6vw, 3.9rem)/1.02 var(--display); margin: 0 0 16px; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { font-size: 1.12rem; max-width: 62ch; color: var(--ink); margin: 0 0 22px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 500; }
+
+  section.part { padding-top: 46px; scroll-margin-top: 20px; }
+  h2.part-title { font: 400 2rem/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+  h2.part-title .n { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 10px; }
+  .part-intro { color: var(--muted); max-width: 64ch; margin: 0 0 22px; }
+  p, li { max-width: 68ch; }
+  h3 { font: 600 1rem var(--body); margin: 26px 0 8px; }
+
+  /* At a glance */
+  .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .glance li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .glance .num { display: block; font: 400 2.1rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .glance .lab { font-size: 0.82rem; color: var(--muted); }
+  .verdict { background: var(--accent-soft); border-radius: 14px; padding: 18px 20px; max-width: none; }
+  .verdict p { margin: 0; }
+  .verdict p + p { margin-top: 8px; }
+
+  /* POUR and levels */
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .grid4 li { border-top: 2px solid var(--accent); padding-top: 12px; }
+  .grid4 b { display: block; font: 400 1.35rem var(--display); margin-bottom: 4px; }
+  .grid4 span { font-size: 0.92rem; color: var(--muted); }
+  .levels { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .levels li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; max-width: none; }
+  .levels .tag { font: 500 1.5rem/1 var(--display); color: var(--accent); }
+  .levels p { margin: 0; }
+  .levels .ours { margin-top: 6px; font-size: 0.9rem; color: var(--muted); }
+
+  /* Plain tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { font: 500 0.72rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); background: var(--raised); white-space: nowrap; }
+  tbody th { font-weight: 500; }
+  td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pass { color: var(--st-fixed); font-weight: 600; }
+  .fail { color: #c2453b; font-weight: 600; }
+  :root:not([data-theme='light']) .fail { color: #ff8f84; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .fail { color: #b23b31; } }
+  :root[data-theme='light'] .fail { color: #b23b31; }
+
+  /* Criteria tables */
+  .filters { display: grid; gap: 10px; margin: 0 0 18px; }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .filter-row > span { font-size: 0.78rem; color: var(--muted); min-width: 52px; }
+  .chip { font: 500 0.82rem var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 36px; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .showing { font-size: 0.85rem; color: var(--muted); margin: 0; }
+  .principle { margin-top: 26px; }
+  .principle h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 10px; }
+  .p-name { font: 400 1.6rem var(--display); }
+  .p-gloss { font-weight: 400; font-size: 0.88rem; color: var(--muted); }
+  .principle table th[scope='row'] { width: 32%; min-width: 210px; }
+  .principle td:nth-child(2), .principle td:nth-child(3) { white-space: nowrap; width: 1%; }
+  .principle td:last-child { min-width: 280px; }
+  .sc-link { color: var(--ink); text-decoration: none; }
+  .sc-link:hover { text-decoration: underline; color: var(--accent); }
+  .sc-id { font-variant-numeric: tabular-nums; color: var(--muted); margin-right: 4px; }
+  .new { font: 500 0.66rem var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+  .lvl { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.8rem; }
+  .st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.8rem; }
+  .st::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .st-fixed { color: var(--st-fixed); }
+  .st-setting { color: var(--st-setting); }
+  .st-met { color: var(--st-met); }
+  .st-test { color: var(--st-test); }
+  .st-notclaimed { color: var(--st-notclaimed); }
+  .st-na { color: var(--st-na); }
+  .st-test::before { border-radius: 1px; }
+  .st-notclaimed::before, .st-na::before { background: transparent; border: 1.5px solid currentColor; }
+  tr[data-status='na'] td, tr[data-status='na'] th { color: var(--muted); }
+  .why { display: block; margin-top: 6px; color: var(--muted); }
+  .why b { color: var(--ink); font-weight: 500; }
+  tr[hidden], .principle[hidden] { display: none; }
+  .obsolete { font-size: 0.88rem; color: var(--muted); margin-top: 18px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 0.82rem; color: var(--muted); }
+
+  /* Decision list */
+  .decisions { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .decisions li { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .decisions b { font-weight: 600; }
+  .decisions span { color: var(--muted); font-size: 0.93rem; }
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .split > div { min-width: 0; padding: 18px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .split h3 { margin-top: 0; }
+  .split ul { margin: 0; padding-left: 18px; }
+  .split li { margin: 4px 0; font-size: 0.93rem; }
+  .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; font-size: 0.93rem; }
+  .checks .mark { font-weight: 700; }
+  .refs { padding-left: 0; list-style: none; display: grid; gap: 10px; font-size: 0.9rem; }
+  .refs li { padding-left: 2em; text-indent: -2em; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+</style>
+
+</head>
+<body>
+<a class="skip" href="#content">Skip to the report</a>
+<div class="page">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">Contents</h2>
+    <ol>
+      <li><a href="#glance">At a glance</a></li>
+      <li><a href="#wcag">WCAG 2.2 in brief</a></li>
+      <li><a href="#approach">Our approach</a></li>
+      <li><a href="#colour">Colour blindness</a></li>
+      <li><a href="#contrast">Contrast, measured</a></li>
+      <li><a href="#panel">The settings panel</a></li>
+      <li><a href="#criteria">Every criterion</a></li>
+      <li><a href="#testing">Testing</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </nav>
+
+  <main id="content">
+    <header class="intro">
+      <p class="eyebrow">Small Worries · design documentation</p>
+      <h1>Accessibility</h1>
+      <p class="lede">How the Cairo rooftop experience, and the flight from it up through the clouds to orbit, was reviewed against the Web Content Accessibility Guidelines (WCAG) 2.2: which parts of the standard apply to an interactive 3D piece, what was built because of them, and why.</p>
+      <ul class="meta">
+        <li><b>Standard</b> WCAG 2.2 (W3C Recommendation)</li>
+        <li><b>Target</b> Level AA, with selected AAA</li>
+        <li><b>Reviewed</b> 11 November 2026 · updated 25 November 2026</li>
+        <li><b>Version</b> v3, with the journey to orbit and phone controls</li>
+        <li><a href="https://small-worries.vercel.app">small-worries.vercel.app</a></li>
+      </ul>
+    </header>
+
+    <section class="part" id="glance" aria-labelledby="glance-h">
+      <h2 class="part-title" id="glance-h"><span class="n">1</span>At a glance</h2>
+      <p class="part-intro">All 86 success criteria in WCAG 2.2 were checked against the site. Each one ends up in one of six states.</p>
+      <ul class="glance">
+        <li><span class="num">10</span><span class="lab">Fixed in this pass</span></li>
+        <li><span class="num">8</span><span class="lab">Offered as a setting</span></li>
+        <li><span class="num">31</span><span class="lab">Met by the design</span></li>
+        <li><span class="num">5</span><span class="lab">Built for, still to test</span></li>
+        <li><span class="num">8</span><span class="lab">AAA not claimed</span></li>
+        <li><span class="num">24</span><span class="lab">Don’t apply (no video, forms or logins)</span></li>
+      </ul>
+      <div class="verdict">
+        <p><b>Where it stands:</b> 41 Level A and AA criteria apply to Small Worries. All of them are met, fixed or covered by a setting, except these, which are built for but not yet verified: <a href="#sc-1-4-12">1.4.12 Text Spacing</a>, <a href="#sc-2-4-11">2.4.11 Focus Not Obscured (Minimum)</a>.</p>
+        <p>Until those are tested, and the site has been used with a real screen reader, the honest claim is <b>“designed to WCAG 2.2 AA”</b>, not “conforms”.</p>
+      </div>
+    </section>
+
+    <section class="part" id="wcag" aria-labelledby="wcag-h">
+      <h2 class="part-title" id="wcag-h"><span class="n">2</span>WCAG 2.2 in brief</h2>
+      <p class="part-intro">WCAG is the W3C’s standard for accessible web content. Version 2.2 has 86 testable success criteria, grouped under four principles and graded into three levels.</p>
+      <h3>The four principles (POUR)</h3>
+      <ul class="grid4">
+        <li><b>Perceivable</b><span>People can sense the content: text alternatives, captions, layouts that adapt, enough contrast, not relying on colour.</span></li>
+        <li><b>Operable</b><span>People can use it: by keyboard, without time pressure, without seizure risk, with input methods other than dragging.</span></li>
+        <li><b>Understandable</b><span>It makes sense: the language is marked, behaviour is predictable, instructions and help are clear.</span></li>
+        <li><b>Robust</b><span>It works with assistive technology: every control exposes its name, role and state, and status changes are announced.</span></li>
+      </ul>
+      <h3>The three levels, and what we chose</h3>
+      <ul class="levels">
+        <li><span class="tag">A</span><div><p>The minimum. Failing one usually blocks someone completely, such as a control a keyboard user can’t reach.</p><p class="ours">Ours: required. Every A criterion that applies is handled.</p></div></li>
+        <li><span class="tag">AA</span><div><p>The normal target: what laws and institutions refer to (the European Accessibility Act, UK public-sector rules, most university policies).</p><p class="ours">Ours: the target for the whole site.</p></div></li>
+        <li><span class="tag">AAA</span><div><p>Enhanced. The W3C advises against requiring AAA for whole sites, because some content can’t meet every AAA criterion.</p><p class="ours">Ours: picked where it’s cheap and suits the project (motion, target size, glossary, enhanced contrast). The rest is listed as “not claimed”.</p></div></li>
+      </ul>
+      <h3>What’s new in 2.2</h3>
+      <p>Nine criteria were added in 2.2. The ones that matter here are <a href="#sc-2-5-7">Dragging Movements</a> (looking around needed a drag), <a href="#sc-2-5-8">Target Size (Minimum)</a>, <a href="#sc-2-4-11">Focus Not Obscured</a> and <a href="#sc-3-2-6">Consistent Help</a>. The three about forms and logins don’t apply. 4.1.1 Parsing was removed.</p>
+    </section>
+
+    <section class="part" id="approach" aria-labelledby="approach-h">
+      <h2 class="part-title" id="approach-h"><span class="n">3</span>Our approach</h2>
+      <p class="part-intro">Small Worries is a real-time 3D scene. That shapes how WCAG can be met.</p>
+      <h3>An equivalent, not an impossible translation</h3>
+      <p>A screen reader can’t perceive a 3D rooftop, and no amount of labelling changes that. WCAG allows content like this to be met through an <b>equivalent alternative</b>: everything you can do in 3D can also be done another way. In Small Worries that alternative is the <b>List</b> (every worry, the radio and the other interactive things as real buttons) together with the story cards, which are ordinary HTML text. The canvas carries a short description that changes with what’s on screen.</p>
+      <h3>Always on, or a setting?</h3>
+      <p>The review produced two kinds of change, and they’re handled differently on purpose.</p>
+      <div class="split">
+        <div>
+          <h3>Always on, for everyone</h3>
+          <ul>
+            <li>Correct names for controls (Label in Name)</li>
+            <li>Instructions that don’t rely on sight</li>
+            <li>A live description of the scene</li>
+            <li>Contrast on every piece of text and every control</li>
+            <li>Song descriptions, a page heading, 44 px targets</li>
+          </ul>
+          <p class="why"><b>Why:</b> WCAG judges the page as it loads. If a fix sits behind a switch, the default page still fails, and the people who need it may never find the switch. These fixes cost nothing for anyone else.</p>
+        </div>
+        <div>
+          <h3>A setting in the panel</h3>
+          <ul>
+            <li>Pause motion, reduce motion</li>
+            <li>Turn buttons, on-screen controls (joystick and look pad), keyboard walking on or off</li>
+            <li>Larger text, high contrast</li>
+            <li>Highlight colour, a glossary</li>
+          </ul>
+          <p class="why"><b>Why:</b> these are preferences. Some visitors want the motion, some don’t. Two of them are what WCAG itself asks for: a way to pause moving content (2.2.2) and a way to switch off single-key shortcuts (2.1.4).</p>
+        </div>
+      </div>
+      <h3>The journey to orbit</h3>
+      <p>Scrolling (or the Look up button) flies the camera from the roof, up through a cloud layer, to orbit and back. A camera that moves for you is exactly the kind of motion WCAG asks about, so the flight was designed with the same care as the roof.</p>
+      <ul class="decisions">
+        <li><b>Reduce motion turns the flight into a fade.</b><span>With Reduce motion on (or the device asking for reduced motion), the camera never moves: the roof fades into cloud-white and orbit fades in (2.3.3). The canvas description says so instead of describing a climb that isn’t happening.</span></li>
+        <li><b>The visitor stays in control of the pace.</b><span>The flight follows the scroll and runs backwards just as well. The Look up button glides at a steady pace (about 20 seconds), and any scroll, swipe or key stops the glide where it is.</span></li>
+        <li><b>Nothing flashes.</b><span>The cloud whiteout that hides the change of scene is a slow fade, never a flash (2.3.1).</span></li>
+        <li><b>No invisible controls on the way.</b><span>While flying, the roof’s buttons, the List and the radio are hidden and made inert, so keyboard focus can’t land on something you can’t see; clicks on the scene are ignored. On landing, focus returns to a visible button (2.4.3, 2.4.7).</span></li>
+        <li><b>A description that travels.</b><span>The canvas’s text alternative follows the journey: rising from the roof, inside the cloud, above it, climbing to orbit, and the orbit view itself (1.1.1).</span></li>
+      </ul>
+      <h3>Walking, running and phone controls</h3>
+      <ul class="decisions">
+        <li><b>Every way of moving has a no-drag twin.</b><span>On touch screens the On-screen controls setting adds a phone-game joystick (push it to the rim to run) and a look pad (▲ ◀ ▶ ▼ and Run). The joystick needs a drag, so nothing depends on it: tapping the floor walks there, the look buttons look without dragging, and Run is a toggle that also turns a tap-to-walk into a run (2.5.7).</span></li>
+        <li><b>The joystick is hidden from assistive technology.</b><span>It only duplicates things that already have names and keyboard equivalents (W A S D, R / F, the List), so announcing it would add noise, not access. The look pad and Run are real buttons with names; Run reports whether it is on (4.1.2).</span></li>
+        <li><b>Big enough for thumbs, small enough for small phones.</b><span>The pad’s buttons are 52 px (46 px on screens under 360 px wide) (2.5.5, 2.5.8). At 320 px wide the joystick and pad still leave a 24 px gap and the page never scrolls sideways (1.4.10).</span></li>
+        <li><b>Keys that can be switched off.</b><span>Shift runs. R and F look up and down (and lean you over the wall to see the street below). Like W A S D, the single-letter keys follow the “Walk with W A S D” switch, for voice-control users (2.1.4).</span></li>
+      </ul>
+      <h3>Decisions, and what we chose not to do</h3>
+      <ul class="decisions">
+        <li><b>Settings start from the visitor’s device.</b><span>Reduced motion, more contrast and touch screens are read from the operating system, so most people never need to open the panel. Choices are remembered in the browser.</span></li>
+        <li><b>No accessibility overlay.</b><span>Third-party overlay widgets try to patch an inaccessible page from the outside and are widely criticised by disabled users. The panel here is part of the design, on top of a page that already meets AA by default.</span></li>
+        <li><b>No colour-blindness filter.</b><span>Whole-screen filters distort the artwork and help less than expected. Meeting Use of Color, then letting people pick the highlight colour, does more (see the next section).</span></li>
+        <li><b>Sound never starts by itself.</b><span>An early version started the city soundscape on the first click, too loud. It’s now opt-in, quieter, and remembered.</span></li>
+        <li><b>The settings panel is accessible itself.</b><span>Real checkboxes (as switches) and radio buttons with labels and descriptions, focus kept inside while open, Escape to close, focus returned afterwards.</span></li>
+      </ul>
+    </section>
+
+    <section class="part" id="colour" aria-labelledby="colour-h">
+      <h2 class="part-title" id="colour-h"><span class="n">4</span>Colour blindness</h2>
+      <p class="part-intro">About 1 in 12 men and 1 in 200 women have some form of colour vision deficiency, most often red-green. WCAG’s answer is to never rely on colour alone (1.4.1). Every colour cue in the site was checked.</p>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">Colour cues in Small Worries and how each avoids relying on colour</caption>
+          <thead><tr><th scope="col">Cue</th><th scope="col">Relies on colour?</th><th scope="col">How it’s carried</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Unread worries glow</th><td>Partly</td><td>Brightness and a slow pulse, not hue alone; every worry is also in the List. The warm orange glow could blend into the warm-lit roof for red-green colour blindness, so the panel offers <b>blue</b> or <b>white</b>. White stays distinct for every common type; blue suits red-green, the most common.</td></tr>
+            <tr><th scope="row">A worry has been read</th><td>No</td><td>The List adds the word “(read)” and the counter goes up.</td></tr>
+            <tr><th scope="row">The radio is playing</th><td>No</td><td>Moving bars appear and the button reports “pressed” to screen readers.</td></tr>
+            <tr><th scope="row">City sound on or off</th><td>No</td><td>The icon changes shape (sound waves or a cross).</td></tr>
+            <tr><th scope="row">Settings switches</th><td>No</td><td>The knob moves side to side as well as changing colour.</td></tr>
+            <tr><th scope="row">Tower lights, plane lights, neon</th><td>Decorative</td><td>Scenery; no information depends on them.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="part" id="contrast" aria-labelledby="contrast-h">
+      <h2 class="part-title" id="contrast-h"><span class="n">5</span>Contrast, measured</h2>
+      <p class="part-intro">Text in the interface floats over a moving 3D scene, so its background changes. Ratios were calculated with the WCAG relative-luminance formula against the scene’s darkest and brightest areas. AA needs 4.5:1 for text and 3:1 for controls.</p>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">Measured contrast ratios before and after the changes</caption>
+          <thead><tr><th scope="col">Element</th><th scope="col">Over</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Button labels</th><td>Night sky (darkest)</td><td class="num"><span class="pass">5.5:1</span></td><td class="num"><span class="pass">10.8:1</span></td></tr>
+            <tr><th scope="row">Button labels</th><td>Violet horizon</td><td class="num"><span class="pass">5.0:1</span></td><td class="num"><span class="pass">9.9:1</span></td></tr>
+            <tr><th scope="row">Button labels</th><td>City glow (brightest)</td><td class="num"><span class="fail">3.7:1</span></td><td class="num"><span class="pass">8.2:1</span></td></tr>
+            <tr><th scope="row">Small text with only a shadow (“or scroll”)</th><td>Violet horizon</td><td class="num"><span class="fail">4.4:1</span></td><td class="num"><span class="pass">11.1:1</span></td></tr>
+            <tr><th scope="row">Small text with only a shadow</th><td>City glow</td><td class="num"><span class="fail">2.6:1</span></td><td class="num"><span class="pass">9.1:1</span></td></tr>
+            <tr><th scope="row">Whispers, unlock line, counter</th><td>City glow</td><td class="num">shadow only</td><td class="num"><span class="pass">12.0:1</span></td></tr>
+            <tr><th scope="row">Caption text (peach)</th><td>City glow</td><td class="num"><span class="fail">3.1:1</span></td><td class="num"><span class="pass">6.5:1</span></td></tr>
+            <tr><th scope="row">Button border</th><td>Night sky</td><td class="num"><span class="fail">1.8:1</span></td><td class="num"><span class="pass">4.7:1</span></td></tr>
+            <tr><th scope="row">Story card text</th><td>Card</td><td class="num"><span class="pass">15.7:1</span></td><td class="num"><span class="pass">15.7:1</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="why">The fix for floating text was a soft dark backing behind it (whispers, the unlock line, the counter); button text went from 55% to 80% opacity on a darker fill, and the small “or scroll” label got the same backing. Over the very brightest glow a button’s border is faint, but its dark fill still separates it clearly, which is what Non-text Contrast measures.</p>
+    </section>
+
+    <section class="part" id="panel" aria-labelledby="panel-h">
+      <h2 class="part-title" id="panel-h"><span class="n">6</span>The settings panel</h2>
+      <p class="part-intro">Opened from the person-in-a-circle button at the top left. Each setting traces back to a WCAG criterion.</p>
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">Each accessibility setting, its default and the criterion behind it</caption>
+          <thead><tr><th scope="col">Setting</th><th scope="col">Starts on when</th><th scope="col">Criterion</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Pause motion</th><td>Never by default</td><td><a href="#sc-2-2-2">2.2.2</a> A</td><td>Freezes birds, boats, traffic, planes, lights and interface animations. Your own looking and walking still respond.</td></tr>
+            <tr><th scope="row">Reduce motion</th><td>The device asks for reduced motion</td><td><a href="#sc-2-3-3">2.3.3</a> AAA</td><td>No camera glides, breathing sway, walking bob or word-by-word text.</td></tr>
+            <tr><th scope="row">Turn buttons</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>◀ ▶ at the screen edges: hold to keep turning, press with a keyboard for a step. (Hidden while On-screen controls is on: the look pad does the same.)</td></tr>
+            <tr><th scope="row">On-screen controls</th><td>Touch screens</td><td><a href="#sc-2-5-7">2.5.7</a> AA</td><td>A joystick to walk (push it to the rim to run), and a look pad: ▲ ◀ ▶ ▼ to look (hold, or one step per key press) and a Run toggle.</td></tr>
+            <tr><th scope="row">Walk with W A S D</th><td>On</td><td><a href="#sc-2-1-4">2.1.4</a> A</td><td>W A S D to walk and R / F to look up and down. Can be switched off for voice control; the arrow keys keep working.</td></tr>
+            <tr><th scope="row">Larger text</th><td>Never by default</td><td><a href="#sc-1-4-4">1.4.4</a> AA</td><td>The whole interface one size up.</td></tr>
+            <tr><th scope="row">High contrast</th><td>The device asks for more contrast</td><td><a href="#sc-1-4-6">1.4.6</a> AAA</td><td>Solid black behind every text and control, white borders, thicker focus rings.</td></tr>
+            <tr><th scope="row">Highlight colour</th><td>Warm</td><td><a href="#sc-1-4-1">1.4.1</a> A</td><td>Warm, blue or white glow on unread worries.</td></tr>
+            <tr><th scope="row">Explain Egyptian words</th><td>Never by default</td><td><a href="#sc-3-1-3">3.1.3</a>, <a href="#sc-3-1-6">3.1.6</a> AAA</td><td>A glossary on each story card, with how each Arabic name is said.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="part" id="criteria" aria-labelledby="criteria-h">
+      <h2 class="part-title" id="criteria-h"><span class="n">7</span>Every criterion</h2>
+      <p class="part-intro">All 86 success criteria of WCAG 2.2, with what Small Worries does for each. Criterion names link to the W3C’s explanation.</p>
+      <div class="filters" role="group" aria-label="Filter the criteria">
+        <div class="filter-row" data-filter="status">
+          <span id="f-status">Status</span>
+          <button class="chip" type="button" data-value="all" aria-pressed="true">All</button>
+          <button class="chip" type="button" data-value="fixed" aria-pressed="false">Fixed</button>
+          <button class="chip" type="button" data-value="setting" aria-pressed="false">Setting</button>
+          <button class="chip" type="button" data-value="met" aria-pressed="false">Met</button>
+          <button class="chip" type="button" data-value="test" aria-pressed="false">To test</button>
+          <button class="chip" type="button" data-value="notclaimed" aria-pressed="false">Not claimed</button>
+          <button class="chip" type="button" data-value="na" aria-pressed="false">N/A</button>
+        </div>
+        <div class="filter-row" data-filter="level">
+          <span id="f-level">Level</span>
+          <button class="chip" type="button" data-value="all" aria-pressed="true">All</button>
+          <button class="chip" type="button" data-value="A" aria-pressed="false">A</button>
+          <button class="chip" type="button" data-value="AA" aria-pressed="false">AA</button>
+          <button class="chip" type="button" data-value="AAA" aria-pressed="false">AAA</button>
+        </div>
+        <p class="showing" id="showing" aria-live="polite">Showing all 86 criteria.</p>
+      </div>
+      
+      <section class="principle" aria-labelledby="p1">
+        <h3 id="p1"><span class="p-name">Perceivable</span> <span class="p-gloss">Can people sense it? Text alternatives, captions, adaptable layout, contrast.</span></h3>
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Perceivable success criteria and how Small Worries handles each</caption>
+            <thead><tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">What we did</th></tr></thead>
+            <tbody>
+              <tr id="sc-1-1-1" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-content" class="sc-link"><span class="sc-id">1.1.1</span> Non-text Content</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>The canvas’s text alternative changes with what’s on screen: the roof, each close-up, the radio, the view, watch mode, every stage of the journey (rising, in the cloud, above it, climbing) and orbit; with Reduce motion it describes the fade instead. Every worry and story also exists as real HTML text (the List and the cards).<span class="why"><b>Why:</b> The 3D scene can’t be “seen” by a screen reader, so the equivalent has to be text that follows the scene. A fixed description said “a rooftop” even in orbit.</span></td>
+              </tr>
+              <tr id="sc-1-2-1" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded" class="sc-link"><span class="sc-id">1.2.1</span> Audio-only and Video-only (Prerecorded)</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Each radio song now has a one-line description of what it sounds like, shown in the radio while it plays.<span class="why"><b>Why:</b> The songs are prerecorded audio. Full lyric transcripts of 1909–1920 Arabic recordings aren’t available, so a description is the alternative we can offer honestly.</span></td>
+              </tr>
+              <tr id="sc-1-2-2" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded" class="sc-link"><span class="sc-id">1.2.2</span> Captions (Prerecorded)</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video or synchronised media.</td>
+              </tr>
+              <tr id="sc-1-2-3" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded" class="sc-link"><span class="sc-id">1.2.3</span> Audio Description or Media Alternative (Prerecorded)</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video.</td>
+              </tr>
+              <tr id="sc-1-2-4" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/captions-live" class="sc-link"><span class="sc-id">1.2.4</span> Captions (Live)</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No live media.</td>
+              </tr>
+              <tr id="sc-1-2-5" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded" class="sc-link"><span class="sc-id">1.2.5</span> Audio Description (Prerecorded)</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video.</td>
+              </tr>
+              <tr id="sc-1-2-6" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/sign-language-prerecorded" class="sc-link"><span class="sc-id">1.2.6</span> Sign Language (Prerecorded)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video.</td>
+              </tr>
+              <tr id="sc-1-2-7" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/extended-audio-description-prerecorded" class="sc-link"><span class="sc-id">1.2.7</span> Extended Audio Description (Prerecorded)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video.</td>
+              </tr>
+              <tr id="sc-1-2-8" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/media-alternative-prerecorded" class="sc-link"><span class="sc-id">1.2.8</span> Media Alternative (Prerecorded)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No video.</td>
+              </tr>
+              <tr id="sc-1-2-9" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-only-live" class="sc-link"><span class="sc-id">1.2.9</span> Audio-only (Live)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No live audio.</td>
+              </tr>
+              <tr id="sc-1-3-1" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships" class="sc-link"><span class="sc-id">1.3.1</span> Info and Relationships</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Dialogs with titles, real lists, fieldsets and legends in the settings panel, and a page heading (visually hidden) added.<span class="why"><b>Why:</b> Structure lets screen-reader users jump by heading, list or group instead of reading everything.</span></td>
+              </tr>
+              <tr id="sc-1-3-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence" class="sc-link"><span class="sc-id">1.3.2</span> Meaningful Sequence</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The page source is in reading order: tools, progress, radio, story card, guide.</td>
+              </tr>
+              <tr id="sc-1-3-3" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics" class="sc-link"><span class="sc-id">1.3.3</span> Sensory Characteristics</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>The guide said “Things that glow are on his mind”. It now also says every worry is in the List.<span class="why"><b>Why:</b> An instruction that only works for people who can see the glow fails everyone else.</span></td>
+              </tr>
+              <tr id="sc-1-3-4" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/orientation" class="sc-link"><span class="sc-id">1.3.4</span> Orientation</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Works in portrait and landscape, with layouts for both.</td>
+              </tr>
+              <tr id="sc-1-3-5" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose" class="sc-link"><span class="sc-id">1.3.5</span> Identify Input Purpose</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No fields that collect personal information.</td>
+              </tr>
+              <tr id="sc-1-3-6" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose" class="sc-link"><span class="sc-id">1.3.6</span> Identify Purpose</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>Controls and regions are labelled, but the page doesn’t mark every region’s purpose with landmarks.</td>
+              </tr>
+              <tr id="sc-1-4-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color" class="sc-link"><span class="sc-id">1.4.1</span> Use of Color</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Read worries say “(read)” in words; the radio’s on state shows moving bars; the sound button changes its icon shape. The glow is brightness and pulse, not hue alone, and the highlight colour can be changed.<span class="why"><b>Why:</b> Colour blindness is handled here first: nothing depends on telling two colours apart.</span></td>
+              </tr>
+              <tr id="sc-1-4-2" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/audio-control" class="sc-link"><span class="sc-id">1.4.2</span> Audio Control</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Nothing plays by itself. The city soundscape is off until the speaker button turns it on; the radio has play/pause and a volume knob.<span class="why"><b>Why:</b> Learned the hard way: an early version started the city sound on the first click, too loud. Sound now always waits to be asked for.</span></td>
+              </tr>
+              <tr id="sc-1-4-3" data-level="AA" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum" class="sc-link"><span class="sc-id">1.4.3</span> Contrast (Minimum)</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Text that floats over the 3D scene (whispers, the “Look up.” line, the counter) now sits on a soft dark backing. Button text raised to 7:1 or more.<span class="why"><b>Why:</b> Measured: muted text was 5.4:1 on dark areas but only 2.6:1 over the bright city glow. See the contrast table.</span></td>
+              </tr>
+              <tr id="sc-1-4-4" data-level="AA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text" class="sc-link"><span class="sc-id">1.4.4</span> Resize Text</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>All interface text uses rem units, and the Larger text setting raises everything one size. Browser zoom to 200% is still to be tested.</td>
+              </tr>
+              <tr id="sc-1-4-5" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text" class="sc-link"><span class="sc-id">1.4.5</span> Images of Text</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>All interface text is real text. The Arabic neon signs in the city are scenery.</td>
+              </tr>
+              <tr id="sc-1-4-6" data-level="AAA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced" class="sc-link"><span class="sc-id">1.4.6</span> Contrast (Enhanced)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>High contrast puts solid black behind every text and control. The main card text is about 15:1 even without it.</td>
+              </tr>
+              <tr id="sc-1-4-7" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio" class="sc-link"><span class="sc-id">1.4.7</span> Low or No Background Audio</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No recorded speech.</td>
+              </tr>
+              <tr id="sc-1-4-8" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation" class="sc-link"><span class="sc-id">1.4.8</span> Visual Presentation</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>Line length and spacing are comfortable, but visitors can’t choose their own text and background colours.</td>
+              </tr>
+              <tr id="sc-1-4-9" data-level="AAA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception" class="sc-link"><span class="sc-id">1.4.9</span> Images of Text (No Exception)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Images of text appear only as scenery (neon signs).</td>
+              </tr>
+              <tr id="sc-1-4-10" data-level="AA" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow" class="sc-link"><span class="sc-id">1.4.10</span> Reflow</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Tested at 320 px wide: no sideways scrolling, nothing overlapping; the tools stack into a column. The radio title used to be cut off with “…” and now wraps. The on-screen joystick and look pad shrink a little on narrow phones and keep a 24 px gap at 320 px.</td>
+              </tr>
+              <tr id="sc-1-4-11" data-level="AA" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast" class="sc-link"><span class="sc-id">1.4.11</span> Non-text Contrast</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Button borders went from 22% to 50% opacity on a darker fill; switches have a strong outline; focus rings are bright peach.<span class="why"><b>Why:</b> Thin, faint borders made buttons hard to find over the scene.</span></td>
+              </tr>
+              <tr id="sc-1-4-12" data-level="AA" data-status="test">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing" class="sc-link"><span class="sc-id">1.4.12</span> Text Spacing</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-test">To test</span></td>
+                <td>No fixed text heights are used, so it should pass; still to be checked with a text-spacing bookmarklet.</td>
+              </tr>
+              <tr id="sc-1-4-13" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus" class="sc-link"><span class="sc-id">1.4.13</span> Content on Hover or Focus</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Nothing appears on hover except a glow; the whispers appear on click or tap.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="principle" aria-labelledby="p2">
+        <h3 id="p2"><span class="p-name">Operable</span> <span class="p-gloss">Can people use it? Keyboard, time, seizures, navigation, input methods.</span></h3>
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Operable success criteria and how Small Worries handles each</caption>
+            <thead><tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">What we did</th></tr></thead>
+            <tbody>
+              <tr id="sc-2-1-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard" class="sc-link"><span class="sc-id">2.1.1</span> Keyboard</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The List reaches every worry and the extras; arrow keys look around; W A S D walks (Shift runs); R / F look up and down; the radio’s knobs are also buttons; the turn buttons and look pad take a keyboard press; the journey runs with ↓, Page Down, Space or the Look up button.<span class="why"><b>Why:</b> The List is the keyboard equivalent of hunting in 3D.</span></td>
+              </tr>
+              <tr id="sc-2-1-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap" class="sc-link"><span class="sc-id">2.1.2</span> No Keyboard Trap</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Dialogs keep Tab inside them on purpose, but Escape, Skip or Done always lets you out.</td>
+              </tr>
+              <tr id="sc-2-1-3" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard-no-exception" class="sc-link"><span class="sc-id">2.1.3</span> Keyboard (No Exception)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>A few flavour extras (passing boats) can only be clicked in the scene.</td>
+              </tr>
+              <tr id="sc-2-1-4" data-level="A" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts" class="sc-link"><span class="sc-id">2.1.4</span> Character Key Shortcuts</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>W A S D walking and the R / F look keys can be switched off in the settings; the arrow keys keep working.<span class="why"><b>Why:</b> Single-letter keys can fire by accident with voice control, where spoken words become key presses.</span></td>
+              </tr>
+              <tr id="sc-2-2-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable" class="sc-link"><span class="sc-id">2.2.1</span> Timing Adjustable</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>No time limits anywhere. Whispered lines fade after a few seconds, but they’re announced and come back with another tap.</td>
+              </tr>
+              <tr id="sc-2-2-2" data-level="A" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide" class="sc-link"><span class="sc-id">2.2.2</span> Pause, Stop, Hide</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>Pause motion freezes the birds, boats, traffic, planes, lights, the clouds’ drift and interface animations. It runs on a separate scene clock, so your own looking, walking and scrolling still work while paused.<span class="why"><b>Why:</b> The scene moves forever, alongside the text. That’s exactly what this criterion asks a pause for.</span></td>
+              </tr>
+              <tr id="sc-2-2-3" data-level="AAA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/no-timing" class="sc-link"><span class="sc-id">2.2.3</span> No Timing</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Nothing in the experience is timed.</td>
+              </tr>
+              <tr id="sc-2-2-4" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/interruptions" class="sc-link"><span class="sc-id">2.2.4</span> Interruptions</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>The guide opens by itself on a first visit (it can be skipped at once and is never shown again).</td>
+              </tr>
+              <tr id="sc-2-2-5" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating" class="sc-link"><span class="sc-id">2.2.5</span> Re-authenticating</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No accounts or logins.</td>
+              </tr>
+              <tr id="sc-2-2-6" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/timeouts" class="sc-link"><span class="sc-id">2.2.6</span> Timeouts</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No data that a timeout could lose.</td>
+              </tr>
+              <tr id="sc-2-3-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold" class="sc-link"><span class="sc-id">2.3.1</span> Three Flashes or Below Threshold</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The only flashing light is a plane’s strobe: tiny, and under once a second.</td>
+              </tr>
+              <tr id="sc-2-3-2" data-level="AAA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/three-flashes" class="sc-link"><span class="sc-id">2.3.2</span> Three Flashes</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Nothing flashes three times in a second, at any size.</td>
+              </tr>
+              <tr id="sc-2-3-3" data-level="AAA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions" class="sc-link"><span class="sc-id">2.3.3</span> Animation from Interactions</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>Reduce motion removes the camera glides, the breathing sway, the walking bob and the word-by-word text, and turns the flight to orbit into a fade: the camera never moves. It starts on when the device asks for reduced motion.<span class="why"><b>Why:</b> Moving the camera for someone can cause dizziness or nausea for people with vestibular disorders, and a flight through clouds is the biggest camera move in the piece.</span></td>
+              </tr>
+              <tr id="sc-2-4-1" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks" class="sc-link"><span class="sc-id">2.4.1</span> Bypass Blocks</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>A single screen with no repeated blocks to skip.</td>
+              </tr>
+              <tr id="sc-2-4-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/page-titled" class="sc-link"><span class="sc-id">2.4.2</span> Page Titled</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>“Small Worries”.</td>
+              </tr>
+              <tr id="sc-2-4-3" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order" class="sc-link"><span class="sc-id">2.4.3</span> Focus Order</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Opening a story, the radio, the guide or the settings moves focus in; closing returns it to where you were. During the journey the roof’s controls are inert; on landing, focus goes back to a visible button.</td>
+              </tr>
+              <tr id="sc-2-4-4" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context" class="sc-link"><span class="sc-id">2.4.4</span> Link Purpose (In Context)</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The one link (under the radio) names its source: the Internet Archive.</td>
+              </tr>
+              <tr id="sc-2-4-5" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways" class="sc-link"><span class="sc-id">2.4.5</span> Multiple Ways</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>One page, not a set of pages.</td>
+              </tr>
+              <tr id="sc-2-4-6" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels" class="sc-link"><span class="sc-id">2.4.6</span> Headings and Labels</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Every dialog has a heading; every control a label.</td>
+              </tr>
+              <tr id="sc-2-4-7" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible" class="sc-link"><span class="sc-id">2.4.7</span> Focus Visible</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>A 2 px peach ring with a 3 px gap on every control (3 px in high contrast).</td>
+              </tr>
+              <tr id="sc-2-4-8" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/location" class="sc-link"><span class="sc-id">2.4.8</span> Location</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>One page; the counter shows progress through the seven worries.</td>
+              </tr>
+              <tr id="sc-2-4-9" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only" class="sc-link"><span class="sc-id">2.4.9</span> Link Purpose (Link Only)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>The radio’s source link names the archive but not that it opens the recording’s page.</td>
+              </tr>
+              <tr id="sc-2-4-10" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/section-headings" class="sc-link"><span class="sc-id">2.4.10</span> Section Headings</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>Dialogs have headings; the scene itself has no sections to head.</td>
+              </tr>
+              <tr id="sc-2-4-11" data-level="AA" data-status="test">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum" class="sc-link"><span class="sc-id">2.4.11</span> Focus Not Obscured (Minimum)</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-test">To test</span></td>
+                <td>New in 2.2. Still to check that the fixed radio bar never hides a focused button.</td>
+              </tr>
+              <tr id="sc-2-4-12" data-level="AAA" data-status="test">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-enhanced" class="sc-link"><span class="sc-id">2.4.12</span> Focus Not Obscured (Enhanced)</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-test">To test</span></td>
+                <td>New in 2.2. Checked together with 2.4.11.</td>
+              </tr>
+              <tr id="sc-2-4-13" data-level="AAA" data-status="test">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance" class="sc-link"><span class="sc-id">2.4.13</span> Focus Appearance</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-test">To test</span></td>
+                <td>New in 2.2. The 2 px ring probably passes; to be confirmed with a contrast check of the ring against both its neighbours.</td>
+              </tr>
+              <tr id="sc-2-5-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures" class="sc-link"><span class="sc-id">2.5.1</span> Pointer Gestures</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The swipe up to travel has a “Look up” button; the joystick is a simple drag (not a path to trace) and tapping the floor does the same; there are no pinch or multi-finger gestures.</td>
+              </tr>
+              <tr id="sc-2-5-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation" class="sc-link"><span class="sc-id">2.5.2</span> Pointer Cancellation</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Taps act on release; dragging away cancels them.</td>
+              </tr>
+              <tr id="sc-2-5-3" data-level="A" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name" class="sc-link"><span class="sc-id">2.5.3</span> Label in Name</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>The button says “Just look” but was announced as “Hide the card and look around”. Its name is now its visible words, with the longer text as a description.<span class="why"><b>Why:</b> A voice-control user who says “click Just look” got nothing.</span></td>
+              </tr>
+              <tr id="sc-2-5-4" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation" class="sc-link"><span class="sc-id">2.5.4</span> Motion Actuation</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>Nothing responds to shaking or tilting the device.</td>
+              </tr>
+              <tr id="sc-2-5-5" data-level="AAA" data-status="fixed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced" class="sc-link"><span class="sc-id">2.5.5</span> Target Size (Enhanced)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-fixed">Fixed</span></td>
+                <td>Every button is at least 44 × 44 px; the List rows went from 40 to 44 px; the turn buttons and the look pad are 52 px (46 px on phones narrower than 360 px).</td>
+              </tr>
+              <tr id="sc-2-5-6" data-level="AAA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms" class="sc-link"><span class="sc-id">2.5.6</span> Concurrent Input Mechanisms</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Mouse, touch and keyboard all work at any time; nothing is locked to the device you started with.</td>
+              </tr>
+              <tr id="sc-2-5-7" data-level="AA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements" class="sc-link"><span class="sc-id">2.5.7</span> Dragging Movements</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>New in 2.2. Turn buttons (◀ ▶) look around without dragging: hold to keep turning, or press for a step. On touch screens the On-screen controls add a joystick, which needs a drag, so everything it does has a no-drag twin: tap the floor to walk, the look pad to look, the Run toggle to run.<span class="why"><b>Why:</b> Looking around and walking needed a drag, which is hard or impossible for some people with motor impairments.</span></td>
+              </tr>
+              <tr id="sc-2-5-8" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum" class="sc-link"><span class="sc-id">2.5.8</span> Target Size (Minimum)</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>New in 2.2. Asks for 24 px; our controls are 44 to 52 px.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="principle" aria-labelledby="p3">
+        <h3 id="p3"><span class="p-name">Understandable</span> <span class="p-gloss">Does it make sense? Language, predictable behaviour, help with input.</span></h3>
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Understandable success criteria and how Small Worries handles each</caption>
+            <thead><tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">What we did</th></tr></thead>
+            <tbody>
+              <tr id="sc-3-1-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-page" class="sc-link"><span class="sc-id">3.1.1</span> Language of Page</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>lang="en".</td>
+              </tr>
+              <tr id="sc-3-1-2" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts" class="sc-link"><span class="sc-id">3.1.2</span> Language of Parts</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The Arabic names on the cards and in the glossary carry lang="ar", so screen readers switch voice.</td>
+              </tr>
+              <tr id="sc-3-1-3" data-level="AAA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/unusual-words" class="sc-link"><span class="sc-id">3.1.3</span> Unusual Words</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>Explain Egyptian words adds a glossary to each story card (Khalto, Gedo, shai…).<span class="why"><b>Why:</b> The stories use everyday Egyptian words on purpose; a glossary keeps them while making them clear.</span></td>
+              </tr>
+              <tr id="sc-3-1-4" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/abbreviations" class="sc-link"><span class="sc-id">3.1.4</span> Abbreviations</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>“c. 1910” and “78 rpm” appear without an expansion.</td>
+              </tr>
+              <tr id="sc-3-1-5" data-level="AAA" data-status="test">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/reading-level" class="sc-link"><span class="sc-id">3.1.5</span> Reading Level</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-test">To test</span></td>
+                <td>The writing is short and plain; its reading level hasn’t been measured.</td>
+              </tr>
+              <tr id="sc-3-1-6" data-level="AAA" data-status="setting">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/pronunciation" class="sc-link"><span class="sc-id">3.1.6</span> Pronunciation</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-setting">Setting</span></td>
+                <td>The glossary gives how each Arabic name is said (e.g. el-zarf, the envelope).</td>
+              </tr>
+              <tr id="sc-3-2-1" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-focus" class="sc-link"><span class="sc-id">3.2.1</span> On Focus</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Focusing a control never changes the page.</td>
+              </tr>
+              <tr id="sc-3-2-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/on-input" class="sc-link"><span class="sc-id">3.2.2</span> On Input</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Flipping a setting changes only that setting.</td>
+              </tr>
+              <tr id="sc-3-2-3" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation" class="sc-link"><span class="sc-id">3.2.3</span> Consistent Navigation</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>One page.</td>
+              </tr>
+              <tr id="sc-3-2-4" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification" class="sc-link"><span class="sc-id">3.2.4</span> Consistent Identification</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The same icons and labels mean the same thing everywhere.</td>
+              </tr>
+              <tr id="sc-3-2-5" data-level="AAA" data-status="notclaimed">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/change-on-request" class="sc-link"><span class="sc-id">3.2.5</span> Change on Request</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-notclaimed">Not claimed</span></td>
+                <td>The guide opens by itself on a first visit.</td>
+              </tr>
+              <tr id="sc-3-2-6" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-help" class="sc-link"><span class="sc-id">3.2.6</span> Consistent Help</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>New in 2.2. The “?” guide is always in the same place.</td>
+              </tr>
+              <tr id="sc-3-3-1" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification" class="sc-link"><span class="sc-id">3.3.1</span> Error Identification</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No forms, so no input errors.</td>
+              </tr>
+              <tr id="sc-3-3-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions" class="sc-link"><span class="sc-id">3.3.2</span> Labels or Instructions</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Every switch in the settings panel has a label and a one-line description.</td>
+              </tr>
+              <tr id="sc-3-3-3" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion" class="sc-link"><span class="sc-id">3.3.3</span> Error Suggestion</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No forms.</td>
+              </tr>
+              <tr id="sc-3-3-4" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data" class="sc-link"><span class="sc-id">3.3.4</span> Error Prevention (Legal, Financial, Data)</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No submissions.</td>
+              </tr>
+              <tr id="sc-3-3-5" data-level="AAA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/help" class="sc-link"><span class="sc-id">3.3.5</span> Help</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The guide explains how to use everything, and each setting explains itself.</td>
+              </tr>
+              <tr id="sc-3-3-6" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-all" class="sc-link"><span class="sc-id">3.3.6</span> Error Prevention (All)</a></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>No submissions.</td>
+              </tr>
+              <tr id="sc-3-3-7" data-level="A" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry" class="sc-link"><span class="sc-id">3.3.7</span> Redundant Entry</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>New in 2.2. Nothing is typed in.</td>
+              </tr>
+              <tr id="sc-3-3-8" data-level="AA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum" class="sc-link"><span class="sc-id">3.3.8</span> Accessible Authentication (Minimum)</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>New in 2.2. No logins.</td>
+              </tr>
+              <tr id="sc-3-3-9" data-level="AAA" data-status="na">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced" class="sc-link"><span class="sc-id">3.3.9</span> Accessible Authentication (Enhanced)</a> <span class="new">new in 2.2</span></th>
+                <td><span class="lvl lvl-AAA">AAA</span></td>
+                <td><span class="st st-na">N/A</span></td>
+                <td>New in 2.2. No logins.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="principle" aria-labelledby="p4">
+        <h3 id="p4"><span class="p-name">Robust</span> <span class="p-gloss">Does it work with assistive technology? Names, roles, states, status messages.</span></h3>
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Robust success criteria and how Small Worries handles each</caption>
+            <thead><tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col">What we did</th></tr></thead>
+            <tbody>
+              <tr id="sc-4-1-2" data-level="A" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value" class="sc-link"><span class="sc-id">4.1.2</span> Name, Role, Value</a></th>
+                <td><span class="lvl lvl-A">A</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>Buttons, switches and radio buttons are real form controls; toggles report their state (aria-pressed on Run, the radio and the sound; aria-expanded on the List); dialogs are labelled. The joystick, which only duplicates named controls, is hidden from assistive technology.</td>
+              </tr>
+              <tr id="sc-4-1-3" data-level="AA" data-status="met">
+                <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages" class="sc-link"><span class="sc-id">4.1.3</span> Status Messages</a></th>
+                <td><span class="lvl lvl-AA">AA</span></td>
+                <td><span class="st st-met">Met</span></td>
+                <td>The counter, the whispers, the guide, the unlock line and the radio’s hints are announced without moving focus.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p class="obsolete"><b>4.1.1 Parsing</b> was removed in WCAG 2.2 (it no longer applies), which is why 2.2 has 86 criteria rather than 87.</p>
+    </section>
+
+    <section class="part" id="testing" aria-labelledby="testing-h">
+      <h2 class="part-title" id="testing-h"><span class="n">8</span>Testing</h2>
+      <p class="part-intro">What was checked in the browser after the changes, and what still needs checking.</p>
+      <div class="split">
+        <div>
+          <h3>Checked</h3>
+          <ul class="checks">
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Settings panel: opened, every switch flipped with real clicks, each took effect and was saved in the browser.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Escape closes the panel; focus returns to where it was.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Turn buttons turn the view from the keyboard.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Pause motion: a plane stayed in exactly the same place over four seconds.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Glossary and the live scene description on a story close-up.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Reflow at 320 px: no sideways scrolling, nothing overlapping.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Contrast ratios calculated (section 5).</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Journey with Reduce motion: the camera never moved; the roof faded to cloud and orbit faded in.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Journey up and back: clicks on the scene during the flight were ignored, the radio and List were inert, and focus came back to a visible button on landing.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>The Look up glide stops where it is when you scroll.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>On-screen controls at 375 and 320 px wide: no overlap, no sideways scrolling; the joystick walks, ▼ looks down, Run reports its state.</span></li>
+            <li><span class="mark pass" aria-hidden="true">✓</span><span>Keyboard: Shift runs (2.1 → 4.6 m/s), R / F look up and down.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Still to test</h3>
+          <ul class="checks">
+            <li><span class="mark" aria-hidden="true">○</span><span>A full run with a real screen reader: NVDA on Windows and VoiceOver on iPhone.</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>Browser zoom to 200% (1.4.4).</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>Text spacing bookmarklet (1.4.12).</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>Focus never hidden behind the radio bar (2.4.11, 2.4.12).</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>Focus ring contrast against both neighbours (2.4.13).</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>The joystick, look pad and turn buttons on a real phone, two-thumbed, and with VoiceOver on.</span></li>
+            <li><span class="mark" aria-hidden="true">○</span><span>Safari and Firefox.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="part" id="sources" aria-labelledby="sources-h">
+      <h2 class="part-title" id="sources-h"><span class="n">9</span>Sources</h2>
+      <ol class="refs">
+        <li>World Wide Web Consortium. (2023). <i>Web Content Accessibility Guidelines (WCAG) 2.2</i> [W3C Recommendation]. <a href="https://www.w3.org/TR/WCAG22/">https://www.w3.org/TR/WCAG22/</a></li>
+        <li>World Wide Web Consortium. (n.d.). <i>Understanding WCAG 2.2</i>. <a href="https://www.w3.org/WAI/WCAG22/Understanding/">https://www.w3.org/WAI/WCAG22/Understanding/</a></li>
+        <li>World Wide Web Consortium. (n.d.). <i>What’s new in WCAG 2.2</i>. <a href="https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/">https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/</a></li>
+        <li>World Wide Web Consortium. (n.d.). <i>Understanding conformance</i>. <a href="https://www.w3.org/WAI/WCAG22/Understanding/conformance">https://www.w3.org/WAI/WCAG22/Understanding/conformance</a></li>
+        <li>Overlay Fact Sheet. (n.d.). <i>Overlay fact sheet</i>. <a href="https://overlayfactsheet.com/">https://overlayfactsheet.com/</a></li>
+      </ol>
+    </section>
+
+    <footer>Small Worries is a university module project: an evening on a rooftop in Shubra, Cairo, and the view from much further up. This report covers the rooftop scene, the journey to orbit and the interface.</footer>
+  </main>
+</div>
+
+<script>
+  // Filter the criteria tables by status and level (the tables are complete without this)
+  const filters = { status: 'all', level: 'all' }
+  const rows = [...document.querySelectorAll('.principle tbody tr')]
+  const showing = document.getElementById('showing')
+  function apply() {
+    let n = 0
+    for (const r of rows) {
+      const show = (filters.status === 'all' || r.dataset.status === filters.status) && (filters.level === 'all' || r.dataset.level === filters.level)
+      r.hidden = !show
+      if (show) n++
+    }
+    for (const sec of document.querySelectorAll('.principle')) sec.hidden = !sec.querySelector('tbody tr:not([hidden])')
+    showing.textContent = n === rows.length ? 'Showing all ' + n + ' criteria.' : 'Showing ' + n + ' of ' + rows.length + ' criteria.'
+  }
+  for (const row of document.querySelectorAll('.filter-row')) {
+    row.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip')
+      if (!chip) return
+      for (const c of row.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c === chip))
+      filters[row.dataset.filter] = chip.dataset.value
+      apply()
+    })
+  }
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ const streakVertex = /* glsl */ `
   varying vec3 vColor;
   varying float vSeed;
   varying float vDist;
+  varying float vX;
   void main() {
     vUv = uv;
     vColor = aColor;
@@ -28,18 +29,25 @@ const streakVertex = /* glsl */ `
     vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
     vec4 mv = viewMatrix * wp;
     vDist = -mv.z;
+    vX = wp.x;
     gl_Position = projectionMatrix * mv;
   }
 `
 const streakFragment = /* glsl */ `
   uniform float uTime;
+  uniform vec2 uBanks; // x of the east and west bank
+  uniform float uFade; // fades out as the camera rises (the streaks are aimed at the roof)
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vSeed;
   varying float vDist;
+  varying float vX;
   float hash(float n) { return fract(sin(n) * 43758.5453); }
   float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
   void main() {
+    // Reflections live on the water only: a wide streak from a light on the bank would
+    // otherwise spill over the wall and the promenade
+    if (vX > uBanks.x - 0.3 || vX < uBanks.y + 0.3) discard;
     // u: 0 at the light, 1 toward the viewer. v: across the streak.
     float across = smoothstep(0.0, 1.0, 1.0 - abs(clamp(vUv.y, 0.0, 1.0) * 2.0 - 1.0));
     // Clamped: interpolation can push uv a hair past 1, and pow() of a negative is NaN,
@@ -50,22 +58,27 @@ const streakFragment = /* glsl */ `
     float dash = noise(u * 70.0 + vSeed * 17.0 - uTime * 0.8);
     dash = smoothstep(0.3, 0.75, dash) * (0.6 + 0.4 * noise(uTime * 2.0 + vSeed * 9.0));
     float fade = exp(-max(vDist, 0.0) * 0.00045);
-    vec3 c = vColor * across * along * dash * fade * 2.4;
+    vec3 c = vColor * across * along * dash * fade * 2.4 * uFade;
     gl_FragColor = vec4(max(c, vec3(0.0)), 1.0);
   }
 `
 
 let streakMaterial = null
-function getStreakMaterial() {
+function getStreakMaterial(river) {
   if (streakMaterial) return streakMaterial
   streakMaterial = new THREE.ShaderMaterial({
     vertexShader: streakVertex,
     fragmentShader: streakFragment,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uBanks: { value: new THREE.Vector2(1e6, -1e6) }, uFade: { value: 1 } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    // 12 cm above the water: pulled towards the camera in depth so far streaks don't flicker
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4,
   })
+  streakMaterial.uniforms.uBanks.value.set(river.east, river.west)
   return streakMaterial
 }
 
@@ -105,7 +118,7 @@ export function createReflections({ lights, viewer, river }) {
   // lights: [{ x, y, z, color }] (static). Only those standing in or at the edge of the river.
   const inRiver = lights.filter((l) => l.x <= river.east + 2 && l.x >= river.west - 60)
   const geo = streakGeometry()
-  const mesh = new THREE.InstancedMesh(geo, getStreakMaterial(), inRiver.length)
+  const mesh = new THREE.InstancedMesh(geo, getStreakMaterial(river), inRiver.length)
   const colors = new Float32Array(inRiver.length * 3)
   const seeds = new Float32Array(inRiver.length)
   const c = new THREE.Color()
@@ -128,7 +141,7 @@ export function createReflections({ lights, viewer, river }) {
 /** Reflections that follow moving lights (boats): call update() each frame */
 export function createMovingReflections({ viewer, river, count }) {
   const geo = streakGeometry()
-  const mesh = new THREE.InstancedMesh(geo, getStreakMaterial(), count)
+  const mesh = new THREE.InstancedMesh(geo, getStreakMaterial(river), count)
   const colors = new Float32Array(count * 3)
   const seeds = new Float32Array(count).map(() => Math.random() * 100)
   geo.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3))
@@ -151,6 +164,13 @@ export function createMovingReflections({ viewer, river, count }) {
       geo.attributes.aColor.needsUpdate = true
     },
   }
+}
+
+/** 0..1: the streaks fade out as the camera climbs away from the roof */
+export function setReflectionFade(v) {
+  if (!streakMaterial) return
+  streakMaterial.uniforms.uFade.value = v
+  streakMaterial.visible = v > 0.001
 }
 
 export function updateReflections(t) {
@@ -351,7 +371,7 @@ function felucca(rng, { lit, lightColor, moored }) {
   if (!moored) {
     const wake = new THREE.Mesh(
       new THREE.PlaneGeometry(9, 22),
-      boatMat('wake', () => new THREE.MeshBasicMaterial({ map: wakeTexture(), transparent: true, opacity: 0.16, depthWrite: false, color: '#cfd8e6' })),
+      boatMat('wake', () => new THREE.MeshBasicMaterial({ map: wakeTexture(), transparent: true, opacity: 0.16, depthWrite: false, color: '#cfd8e6', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
     )
     wake.rotation.set(-Math.PI / 2, 0, Math.PI) // flat on the water, foam starting at the stern
     wake.position.set(0, 0.36, -L * 0.47 - 10.5)

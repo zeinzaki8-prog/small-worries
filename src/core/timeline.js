@@ -11,16 +11,20 @@ const TOUCH_SPEED = 0.0012
 const KEY_STEP = 0.04
 const EASE = 3.5 // higher = snappier follow
 const AXIS_LOCK_PX = 10 // a swipe commits to an axis after this much travel
+const GLIDE_SPEED = 1 / 20 // a glide (the Rise button) takes ~20 s for the whole journey
 
 export function createTimeline({ target = window } = {}) {
   let goal = 0
   let value = 0
   let locked = true
   let touch = null // { x, y, axis: null | 'x' | 'y' }
+  let gliding = false // set by glide(); any wheel, swipe or key takes back control
   const listeners = new Set()
 
   const nudge = (d) => {
     if (locked) return
+    if (gliding) goal = value // a glide stops where it is, then the input moves from there
+    gliding = false
     goal = Math.min(1, Math.max(0, goal + d))
   }
 
@@ -81,11 +85,18 @@ export function createTimeline({ target = window } = {}) {
     },
     /** Ease toward p, as if scrolled there (the "Look up" button); ignored while locked */
     glide(p) {
-      if (!locked) goal = Math.min(1, Math.max(0, p))
+      if (locked) return
+      goal = Math.min(1, Math.max(0, p))
+      gliding = true
+    },
+    /** Keep the value at p for this frame without touching where the scroll is heading */
+    holdAt(p) {
+      value = p
     },
     /** Jump without easing (e.g. starting directly in a later act while developing) */
     set(p) {
       goal = value = Math.min(1, Math.max(0, p))
+      gliding = false
     },
     onChange(fn) {
       listeners.add(fn)
@@ -93,7 +104,9 @@ export function createTimeline({ target = window } = {}) {
     },
     update(dt) {
       const prev = value
-      value += (goal - value) * (1 - Math.exp(-EASE * dt))
+      const step = (goal - value) * (1 - Math.exp(-EASE * dt))
+      // a glide eases in and out but never faster than GLIDE_SPEED
+      value += gliding ? Math.sign(step) * Math.min(Math.abs(step), GLIDE_SPEED * dt) : step
       if (Math.abs(goal - value) < 1e-5) value = goal
       if (value !== prev) for (const fn of listeners) fn(value)
     },
